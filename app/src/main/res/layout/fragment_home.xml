@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:saveEnabled="false"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.example.girlssafety.ui.SkyView
+                    android:id="@+id/sky"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <!-- Its top padding is the height of the header, set in HomeFragment -->
+                <LinearLayout
+                    android:id="@+id/hero"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingBottom="116dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/running_card"
+                        style="@style/Card.List"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/page_side"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="12dp">
+
+                        <LinearLayout
+                            android:id="@+id/running_list"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/ring_size"
+                        android:clipChildren="false">
+
+                        <!-- Taller than its place, so the glow can fade out softly -->
+                        <com.example.girlssafety.ui.RingView
+                            android:id="@+id/ring"
+                            android:layout_width="match_parent"
+                            android:layout_height="340dp"
+                            android:layout_gravity="center"
+                            android:layout_marginVertical="-54dp" />
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btn_send_message"
+                            android:layout_width="@dimen/sos_size"
+                            android:layout_height="@dimen/sos_size"
+                            android:layout_gravity="center"
+                            android:background="@drawable/sos_button_background"
+                            android:contentDescription="@string/sos_button_description"
+                            android:fontFamily="@font/poppins_semibold"
+                            android:letterSpacing="0.04"
+                            android:stateListAnimator="@animator/press_sos"
+                            android:text="@string/sos"
+                            android:textColor="@color/on_sos"
+                            android:textSize="48sp"
+                            app:autoSizeMaxTextSize="48sp"
+                            app:autoSizeTextType="uniform" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/text_side"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center"
+                        android:text="@string/sos_hint"
+                        android:textAppearance="@style/Text.Support"
+                        android:textColor="@color/on_hero" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/page"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-36dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/nav_space">
+
+                <!-- Is SOS ready? Half on the picture, half on the page. -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    style="@style/Card.List"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/page_side"
+                    android:tag="still">
+
+                    <LinearLayout
+                        android:id="@+id/status_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="72dp"
+                        android:gravity="center_vertical"
+                        android:orientation="vertical" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/page_side"
+                    android:layout_marginTop="12dp"
+                    android:baselineAligned="false"
+                    android:clipChildren="false"
+                    android:divider="@drawable/space_8"
+                    android:orientation="horizontal"
+                    android:showDividers="middle">
+
+                    <include
+                        android:id="@+id/btn_police"
+                        layout="@layout/item_quick" />
+
+                    <include
+                        android:id="@+id/btn_siren"
+                        layout="@layout/item_quick" />
+
+                    <include
+                        android:id="@+id/btn_fake_call"
+                        layout="@layout/item_quick" />
+                </LinearLayout>
+
+                <include
+                    android:id="@+id/volume_card"
+                    layout="@layout/card_volume" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:paddingHorizontal="@dimen/text_side"
+                    android:paddingTop="20dp"
+                    android:text="@string/home_people"
+                    android:textAppearance="@style/Text.Label"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="@dimen/page_side"
+                    android:paddingBottom="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/people"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <include
+                    android:id="@+id/location_card"
+                    layout="@layout/card_location" />
+
+                <LinearLayout
+                    android:id="@+id/tip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Stays in place while the page scrolls, and turns solid so the status bar is always readable -->
+    <LinearLayout
+        android:id="@+id/header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="68dp"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/text_side"
+        android:paddingEnd="@dimen/page_side"
+        android:paddingBottom="6dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:orientation="vertical"
+            android:screenReaderFocusable="true">
+
+            <TextView
+                android:id="@+id/greeting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Text.Support"
+                android:textColor="@color/on_hero_soft" />
+
+            <TextView
+                android:id="@+id/name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textAppearance="@style/Text.Headline.Tab"
+                android:textColor="@color/on_hero" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_quick_exit"
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:backgroundTint="@color/hero_chip"
+            android:contentDescription="@string/quick_exit"
+            android:tooltipText="@string/quick_exit"
+            app:icon="@drawable/ic_exit"
+            app:iconTint="@color/on_hero" />
+    </LinearLayout>
+</FrameLayout>

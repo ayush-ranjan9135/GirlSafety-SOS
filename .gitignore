@@ -1,0 +1,17 @@
+# Build output and local state
+.gradle/
+build/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+hs_err_pid*.log
+
+# IDE
+.idea/
+*.iml
+
+# Release signing - never commit
+keystore.properties
+*.jks
+*.keystore

@@ -1,14 +1,28 @@
 package com.example.girlssafety;
 
+/** A trusted person who receives emergency alerts. The list order is the order shown to the user. */
 public class Contact {
-    private String phoneNumber;
+    private String name = "";
+    private String phoneNumber = "";
 
     public Contact() {
-        // Default constructor required for calls to DataSnapshot.getValue(Contact.class)
     }
 
     public Contact(String phoneNumber) {
-        this.phoneNumber = phoneNumber;
+        this("", phoneNumber);
+    }
+
+    public Contact(String name, String phoneNumber) {
+        setName(name);
+        setPhoneNumber(phoneNumber);
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name == null ? "" : name.trim();
     }
 
     public String getPhoneNumber() {
@@ -16,6 +30,11 @@ public class Contact {
     }
 
     public void setPhoneNumber(String phoneNumber) {
-        this.phoneNumber = phoneNumber;
+        this.phoneNumber = phoneNumber == null ? "" : phoneNumber.trim();
+    }
+
+    /** Name when there is one, otherwise the number. */
+    public String getLabel() {
+        return name.isEmpty() ? phoneNumber : name;
     }
 }

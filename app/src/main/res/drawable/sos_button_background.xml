@@ -1,14 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A lit dome: dark rim, red body brighter towards the top, and a thin highlight on the upper edge. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="@color/sos_ripple">
     <item>
-        <shape android:shape="oval">
-            <gradient
-                android:startColor="#FF5252"
-                android:endColor="@color/sos_red"
-                android:angle="270" />
-            <size android:width="160dp" android:height="160dp" />
-            <stroke android:width="4dp" android:color="#40FFFFFF" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <gradient android:angle="270" android:endColor="@color/panel_live_end" android:startColor="#F4596B" />
+                </shape>
+            </item>
+            <item android:bottom="3dp" android:left="3dp" android:right="3dp" android:top="3dp">
+                <shape android:shape="oval">
+                    <gradient
+                        android:centerX="0.5"
+                        android:centerY="0.2"
+                        android:endColor="@color/sos_red"
+                        android:gradientRadius="75%p"
+                        android:startColor="@color/sos_red_light"
+                        android:type="radial" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 </ripple>

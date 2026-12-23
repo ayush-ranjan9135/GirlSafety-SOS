@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_toolbar" />
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/page_side"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/siren_intro"
+                android:textAppearance="@style/Text.Body" />
+
+            <FrameLayout
+                android:layout_width="@dimen/ring_size"
+                android:layout_height="@dimen/ring_size"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="24dp">
+
+                <com.example.girlssafety.ui.RingView
+                    android:id="@+id/ring"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_siren"
+                    style="@style/Button.Large"
+                    android:layout_width="@dimen/sos_size"
+                    android:layout_height="@dimen/sos_size"
+                    android:layout_gravity="center"
+                    android:paddingTop="38dp"
+                    android:paddingBottom="38dp"
+                    android:text="@string/siren_start"
+                    app:cornerRadius="84dp"
+                    app:icon="@drawable/ic_volume"
+                    app:iconGravity="top"
+                    app:iconPadding="8dp"
+                    app:iconSize="40dp" />
+            </FrameLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_torch"
+                style="@style/Button.Large.Tonal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:minHeight="72dp"
+                app:icon="@drawable/ic_flash"
+                app:iconGravity="textStart"
+                android:text="@string/torch_on" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

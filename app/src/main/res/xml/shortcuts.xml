@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shield"
+        android:shortcutId="sos"
+        android:shortcutLongLabel="@string/shortcut_sos"
+        android:shortcutShortLabel="@string/tile_sos">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.example.girlssafety.sos.SosActivity"
+            android:targetPackage="com.example.girlssafety" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_phone"
+        android:shortcutId="fake_call"
+        android:shortcutLongLabel="@string/fake_call_title"
+        android:shortcutShortLabel="@string/fake_call_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.example.girlssafety.tools.FakeCallActivity"
+            android:targetPackage="com.example.girlssafety" />
+    </shortcut>
+</shortcuts>
