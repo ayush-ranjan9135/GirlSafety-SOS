@@ -1,26 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Semantic colors. values-night/colors.xml redefines the ones that change in dark mode.
+     Text pairs meet WCAG AA (4.5:1); ContrastTest checks them. -->
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Safety App Palette -->
-    <color name="primary">#E91E63</color> <!-- Pinkish Red for Safety -->
-    <color name="primaryVariant">#C2185B</color>
-    <color name="secondary">#009688</color>
-    <color name="background_light">#F8F9FA</color>
-    <color name="background_dark">#121212</color>
-    <color name="surface_light">#FFFFFF</color>
-    <color name="surface_dark">#1E1E1E</color>
+    <!-- Brand: deep teal. Far from red on purpose, so that red always and only means emergency. -->
+    <color name="primary">#0F5A60</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#CBE7E7</color>
+    <color name="on_primary_container">#062F33</color>
+    <color name="secondary">#8A4B14</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="secondary_container">#DCEBEB</color>
+    <color name="on_secondary_container">#0A393D</color>
 
-    <color name="error">#B00020</color>
-    <color name="green">#4CAF50</color>
+    <color name="background">#F3F7F7</color>
+    <color name="on_background">#122022</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#E2ECEC</color>
+    <color name="on_surface">#122022</color>
+    <color name="on_surface_variant">#4A5C5E</color>
+    <color name="outline">#6B7D7F</color>
+    <color name="outline_variant">#D3DFDF</color>
 
-    <!-- Text Colors -->
-    <color name="text_primary_light">#212121</color>
-    <color name="text_secondary_light">#757575</color>
-    <color name="text_primary_dark">#EEEEEE</color>
-    <color name="text_secondary_dark">#BDBDBD</color>
+    <!-- The dark panel behind the SOS button. The same in both themes, a little deeper at night. -->
+    <color name="hero_top">#17666B</color>
+    <color name="hero_bottom">#0A3439</color>
+    <color name="on_hero">#FFFFFF</color>
+    <color name="on_hero_soft">#CFE5E5</color>
+    <color name="hero_chip">#1FFFFFFF</color>
+    <color name="ring_on">#8CE6C6</color>
+    <color name="ring_off">#FFBE73</color>
 
-    <color name="sos_red">#FF1744</color>
-    <color name="sos_ripple">#40FF1744</color>
+    <!-- The sky on the home screen follows the hour. White text sits on the top and middle colors.
+         The same in both themes. -->
+    <color name="sky_night_top">#061820</color>
+    <color name="sky_night_mid">#0E3B45</color>
+    <color name="sky_night_low">#2A6E74</color>
+    <color name="sky_dawn_top">#12343F</color>
+    <color name="sky_dawn_mid">#3B5562</color>
+    <color name="sky_dawn_low">#EDAE84</color>
+    <color name="sky_day_top">#0C444D</color>
+    <color name="sky_day_mid">#12626B</color>
+    <color name="sky_day_low">#7CC4BC</color>
+    <color name="sky_dusk_top">#12242F</color>
+    <color name="sky_dusk_mid">#454A60</color>
+    <color name="sky_dusk_low">#F09A6A</color>
+    <color name="city_far">#0B3038</color>
+    <color name="city_near">#06191F</color>
+    <color name="window_dark">#1B3A42</color>
+    <color name="lamp">#FFCF7A</color>
+    <color name="hero_header">#0A2A32</color>
+    <color name="background_clear">#00F3F7F7</color>
+
+    <!-- State panels on the alert screen: red while it runs, green once it is over -->
+    <color name="panel_live_end">#9B0018</color>
+    <color name="panel_safe">#17643A</color>
+    <color name="panel_safe_end">#0D4527</color>
+
+    <!-- Reserved for the SOS button, a live alert and failures. Used nowhere else. -->
+    <color name="sos_red">#C4001D</color>
+    <color name="sos_red_light">#E11D36</color>
+    <color name="on_sos">#FFFFFF</color>
+    <color name="sos_ripple">#40FFFFFF</color>
+
+    <color name="safe">#1B6E3C</color>
+    <color name="warning">#8F5200</color>
+    <color name="error">#B3261E</color>
+    <color name="green">#1B6E3C</color>
+
+    <!-- Contact avatars: background and text -->
+    <color name="avatar_1">#CBE7E7</color>
+    <color name="on_avatar_1">#07383C</color>
+    <color name="avatar_2">#FCE3C5</color>
+    <color name="on_avatar_2">#5A2F04</color>
+    <color name="avatar_3">#DDE3F8</color>
+    <color name="on_avatar_3">#23315F</color>
+    <color name="avatar_4">#DDEBCB</color>
+    <color name="on_avatar_4">#2C4212</color>
+
+    <color name="call_background">#14202B</color>
+    <color name="call_answer">#1E8E4A</color>
+    <color name="call_decline">#C4001D</color>
 </resources>

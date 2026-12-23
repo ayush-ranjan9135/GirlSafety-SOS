@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spacing runs on a 4dp grid. Corners: 28 panels, 24 cards, 16 buttons and fields, 14 icon tiles. -->
+<resources>
+    <dimen name="page_side">16dp</dimen>
+    <dimen name="ring_size">232dp</dimen>
+    <dimen name="sos_size">168dp</dimen>
+    <dimen name="text_side">24dp</dimen>
+    <!-- What the floating navigation bar covers at the bottom of a tab -->
+    <dimen name="nav_space">116dp</dimen>
+    <dimen name="gap">12dp</dimen>
+</resources>

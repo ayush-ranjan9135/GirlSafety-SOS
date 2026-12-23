@@ -1,67 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/contact_card"
+    style="@style/Card.Feature"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginVertical="8dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
-    app:cardBackgroundColor="?attr/colorSurface">
+    android:layout_marginHorizontal="@dimen/page_side"
+    android:layout_marginBottom="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="88dp"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:paddingVertical="12dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="4dp">
 
-        <View
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/sos_button_background"
-            android:backgroundTint="?attr/colorPrimary"
-            android:alpha="0.1"
-            android:id="@+id/contact_icon_bg" />
+        <FrameLayout
+            android:layout_width="60dp"
+            android:layout_height="60dp">
 
-        <TextView
-            android:id="@+id/tv_contact_initial"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:gravity="center"
-            android:text="👤"
-            android:textSize="20sp"
-            android:layout_marginStart="-48dp" />
+            <TextView
+                android:id="@+id/tv_contact_initial"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/circle"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:textAppearance="@style/Text.Title" />
 
-        <TextView
-            android:id="@+id/tvContactNumber"
+            <!-- Place in the order of texting. dp on purpose: it must stay inside its circle. -->
+            <TextView
+                android:id="@+id/order"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="bottom|end"
+                android:background="@drawable/order_badge"
+                android:fontFamily="@font/poppins_semibold"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:includeFontPadding="false"
+                android:textColor="?attr/colorOnPrimary"
+                android:textSize="11dp"
+                tools:ignore="SpUsage" />
+        </FrameLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:layout_weight="1"
-            android:text="+91 9876543210"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
 
-        <ImageButton
-            android:id="@+id/btnEdit"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_edit"
-            app:tint="?attr/colorPrimary"
-            android:contentDescription="Edit" />
+            <TextView
+                android:id="@+id/tvContactName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/Text.Item" />
 
-        <ImageButton
-            android:id="@+id/btnDelete"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            <TextView
+                android:id="@+id/tvContactNumber"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Text.Support" />
+
+            <TextView
+                android:id="@+id/first_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/badge"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="@string/first_contact"
+                android:textAppearance="@style/Text.Label"
+                android:textColor="?attr/colorOnPrimaryContainer"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/call"
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_delete"
-            app:tint="@color/error"
-            android:contentDescription="Delete" />
+            app:icon="@drawable/ic_phone" />
 
+        <!-- Dragging is a shortcut. The same action is in the menu that opens on tap. -->
+        <ImageView
+            android:id="@+id/drag"
+            android:layout_width="40dp"
+            android:layout_height="48dp"
+            android:importantForAccessibility="no"
+            android:scaleType="center"
+            android:src="@drawable/ic_drag"
+            app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

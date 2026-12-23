@@ -1,0 +1,372 @@
+package com.example.girlssafety.sos;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.Application;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import android.location.Location;
+import android.location.LocationManager;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.KeyEvent;
+
+import com.example.girlssafety.Contact;
+import com.example.girlssafety.FakeFirebase;
+import com.example.girlssafety.SafetyAccessibilityService;
+import com.example.girlssafety.data.SafetySession;
+import com.example.girlssafety.data.SafetyStore;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.android.controller.ServiceController;
+import org.robolectric.shadows.ShadowSubscriptionManager;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/** Drives the real service and SOS screen. Texts go to Robolectric's stand-in for the phone. */
+@RunWith(RobolectricTestRunner.class)
+public class SosFlowTest {
+    private Application app;
+    private SafetyStore store;
+    private ServiceController<GuardService> service;
+
+    @Before
+    public void setUp() {
+        app = RuntimeEnvironment.getApplication();
+        FakeFirebase.start(app);
+        store = new SafetyStore(app);
+        store.clearAll();
+        store.saveProfile("Priya", "", "", false);
+        store.saveContacts(Arrays.asList(new Contact("Maa", "9876543210"), new Contact("Asha", "9876543211")), false);
+        shadowOf(app).grantPermissions(Manifest.permission.SEND_SMS, Manifest.permission.ACCESS_FINE_LOCATION);
+        ShadowSubscriptionManager.setDefaultSmsSubscriptionId(1);
+        Live.resetAlert();
+        Live.sessionDispatch = null;
+    }
+
+    @After
+    public void tearDown() {
+        if (service != null) service.destroy();
+        Live.resetAlert();
+    }
+
+    private void send(String action) {
+        send(new Intent(app, GuardService.class).setAction(action));
+    }
+
+    private void send(Intent intent) {
+        if (service == null || !GuardService.isRunning()) {
+            service = Robolectric.buildService(GuardService.class, intent).create();
+        }
+        service.get().onStartCommand(intent, 0, 1);
+    }
+
+    private static void pass(long seconds) {
+        shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS);
+    }
+
+    private void gps(double latitude, double longitude) {
+        LocationManager manager = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
+        shadowOf(manager).setProviderEnabled(LocationManager.GPS_PROVIDER, true);
+        Location location = new Location(LocationManager.GPS_PROVIDER);
+        location.setLatitude(latitude);
+        location.setLongitude(longitude);
+        location.setAccuracy(12);
+        location.setTime(System.currentTimeMillis());
+        location.setElapsedRealtimeNanos(android.os.SystemClock.elapsedRealtimeNanos());
+        shadowOf(manager).simulateLocation(location);
+    }
+
+    private SafetySession session(int type, long minutes) {
+        SafetySession session = new SafetySession();
+        session.type = type;
+        session.note = "Cab home";
+        session.startedAt = System.currentTimeMillis();
+        session.endsAt = session.startedAt + minutes * 60_000L;
+        store.saveSession(session);
+        return session;
+    }
+
+    /** Presses the real key handler of the accessibility service, as Android does when another app is open. */
+    private void pressVolumeUp(ServiceController<SafetyAccessibilityService> keys, int times, long gapMs)
+            throws Exception {
+        Method handler = SafetyAccessibilityService.class.getDeclaredMethod("onKeyEvent", KeyEvent.class);
+        handler.setAccessible(true);
+        for (int i = 0; i < times; i++) {
+            long now = SystemClock.uptimeMillis();
+            for (int action : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+                KeyEvent event = new KeyEvent(now, now, action, KeyEvent.KEYCODE_VOLUME_UP, 0);
+                assertEquals("volume must keep working", false, handler.invoke(keys.get(), event));
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(gapMs, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private Intent nextServiceStart() {
+        return shadowOf(app).getNextStartedService();
+    }
+
+    @Test
+    public void fourVolumePressesFromAnotherAppTextEveryone() throws Exception {
+        gps(12.97160, 77.59460);
+        store.setSosMessage("Check the hostel");
+        ServiceController<SafetyAccessibilityService> keys =
+                Robolectric.buildService(SafetyAccessibilityService.class).create();
+        pressVolumeUp(keys, 3, 1500);
+        assertNull(nextServiceStart());
+        pressVolumeUp(keys, 1, 0);
+        Intent trigger = nextServiceStart();
+        assertNotNull(trigger);
+        assertEquals(SosActivity.class.getName(), shadowOf(app).getNextStartedActivity().getComponent().getClassName());
+        send(trigger);
+        gps(12.97160, 77.59460);
+        pass(2);
+        assertEquals(Live.Phase.COUNTDOWN, Live.phase);
+        // The position was found during the countdown, so the text leaves as soon as it ends.
+        pass(1);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertEquals(2, Live.alert.recipients.size());
+        assertTrue(Live.alert.text, Live.alert.text.contains("Check the hostel"));
+        assertTrue(Live.alert.text, Live.alert.text.contains("https://www.google.com/maps?q=12.97160,77.59460"));
+
+        // Someone in panic keeps pressing.
+        Dispatch first = Live.alert;
+        pressVolumeUp(keys, 8, 200);
+        for (Intent i = nextServiceStart(); i != null; i = nextServiceStart()) send(i);
+        pass(20);
+        assertSame("no second SOS", first, Live.alert);
+        assertEquals(1, store.history().size());
+        assertEquals(GuardService.SOURCE_VOLUME, store.history().get(0).source);
+    }
+
+    @Test
+    public void volumeSosCanBeSetToSendAtOnce() {
+        store.setVolumeCountdownSeconds(0);
+        gps(12.97160, 77.59460);
+        send(new Intent(app, GuardService.class).setAction(GuardService.ACTION_TRIGGER)
+                .putExtra("value", GuardService.SOURCE_VOLUME));
+        assertEquals(Live.Phase.LOCATING, Live.phase);
+        gps(12.97160, 77.59460);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+    }
+
+    @Test
+    public void noLocationNeverDelaysTheTextBeyondEightSeconds() {
+        send(new Intent(app, GuardService.class).setAction(GuardService.ACTION_TRIGGER)
+                .putExtra("value", GuardService.SOURCE_VOLUME));
+        pass(3);
+        pass(6);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+    }
+
+    @Test
+    public void everySavedNumberIsTextedOnce() {
+        List<Contact> many = new ArrayList<>();
+        for (int i = 0; i < 25; i++) many.add(new Contact("P" + i, "98765400" + (10 + i)));
+        many.add(new Contact("Same as P0", "+91 98765 40010"));
+        store.saveContacts(many, false);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        pass(130);
+        assertEquals(25, Live.alert.recipients.size());
+        for (Dispatch.Recipient r : Live.alert.recipients) assertEquals(1, r.attempt);
+        assertEquals(0, Live.alert.count(Dispatch.Status.FAILED));
+    }
+
+    @Test
+    public void situationIsSentOnce() {
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        Intent tell = new Intent(app, GuardService.class).setAction("situation").putExtra("value", "FOLLOWED");
+        send(tell);
+        Dispatch first = Live.situationDispatch;
+        assertTrue(first.text, first.text.contains("Priya is being followed"));
+        assertEquals(2, first.recipients.size());
+        send(tell);
+        assertSame(first, Live.situationDispatch);
+    }
+
+    @Test
+    public void nothingIsSentBeforeTheCountdownEnds() {
+        send(GuardService.ACTION_TRIGGER);
+        pass(4);
+        assertEquals(Live.Phase.COUNTDOWN, Live.phase);
+        assertNull(Live.alert);
+        assertEquals(0, store.sosStartedAt());
+    }
+
+    @Test
+    public void cancelStopsTheAlertForGood() {
+        send(GuardService.ACTION_TRIGGER);
+        pass(3);
+        send(GuardService.ACTION_CANCEL);
+        pass(120);
+        assertEquals(Live.Phase.IDLE, Live.phase);
+        assertNull(Live.alert);
+    }
+
+    @Test
+    public void everyContactGetsTheLocation() {
+        gps(12.97160, 77.59460);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertEquals(2, Live.alert.recipients.size());
+        assertTrue(Live.alert.text, Live.alert.text.contains("Priya needs help"));
+        assertTrue(Live.alert.text, Live.alert.text.contains("q=12.97160,77.59460"));
+        for (Dispatch.Recipient r : Live.alert.recipients) assertEquals(Dispatch.Status.SENDING, r.status);
+        // Handed to the phone is not the same as delivered, and must not be shown as such.
+        assertEquals(0, Live.alert.reachedNetwork());
+    }
+
+    @Test
+    public void withoutLocationTheAlertGoesOutAndThePositionFollows() {
+        // GPS is on but has no signal.
+        LocationManager manager = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
+        shadowOf(manager).setProviderEnabled(LocationManager.GPS_PROVIDER, true);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertTrue(Live.alert.text, Live.alert.text.contains("Location not available"));
+        assertEquals(0, Live.updatesSent);
+        // The first search ends empty; a position found during a later one must still be sent.
+        pass(73);
+        gps(28.61390, 77.20900);
+        pass(1);
+        assertEquals(1, Live.updatesSent);
+        assertEquals(28.61390, Live.fix.latitude, 0.00001);
+    }
+
+    @Test
+    public void grantingSmsPermissionDuringAnAlertSendsIt() {
+        shadowOf(app).denyPermissions(Manifest.permission.SEND_SMS);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(Live.Problem.NO_SMS_PERMISSION, Live.problem);
+        assertNull(Live.alert);
+
+        ActivityController<SosActivity> screen = Robolectric.buildActivity(SosActivity.class).setup();
+        while (shadowOf(app).getNextStartedService() != null) { /* ignore earlier starts */ }
+        screen.pause().resume();
+        assertNull("must not resend while still blocked", shadowOf(app).getNextStartedService());
+        screen.pause();
+        shadowOf(app).grantPermissions(Manifest.permission.SEND_SMS);
+        screen.resume();
+        Intent retry = shadowOf(app).getNextStartedService();
+        assertNotNull(retry);
+        assertEquals(GuardService.ACTION_RETRY, retry.getAction());
+        send(retry.getAction());
+        pass(9);
+        assertEquals(Live.Problem.NONE, Live.problem);
+        assertEquals(2, Live.alert.recipients.size());
+        screen.pause().stop().destroy();
+    }
+
+    @Test
+    public void aRejectedTextIsShownAsFailedAndSentAgain() {
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        Dispatch.Recipient first = Live.alert.recipients.get(0);
+        SmsSender.onSent(app, Live.alert.id, 0, 1, false);
+        assertEquals(Dispatch.Status.FAILED, first.status);
+        pass(16);
+        assertEquals(2, first.attempt);
+        assertEquals(Dispatch.Status.SENDING, first.status);
+        // A late report about the first try must not change the second one.
+        SmsSender.onSent(app, Live.alert.id, 0, 1, false);
+        assertEquals(Dispatch.Status.SENDING, first.status);
+    }
+
+    @Test
+    public void endingTheAlertTellsTheContacts() {
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        send(GuardService.ACTION_SAFE);
+        assertEquals(Live.Phase.ENDED, Live.phase);
+        assertEquals(0, store.sosStartedAt());
+        assertTrue(Live.allClear.text, Live.allClear.text.contains("safe"));
+    }
+
+    @Test
+    public void missedCheckInAsksFirstThenAlertsWithThePlan() {
+        session(SafetySession.CHECK_IN, 1);
+        send(GuardService.ACTION_SESSION_START);
+        pass(61);
+        assertFalse(Live.isAlertRunning());
+        NotificationManager manager = app.getSystemService(NotificationManager.class);
+        Notification prompt = shadowOf(manager).getNotification(Notifications.PROMPT_ID);
+        assertNotNull(prompt);
+        // Robolectric's wall clock stands still, so move the deadline instead.
+        SafetySession session = store.session();
+        session.endsAt -= 121_000;
+        store.saveSession(session);
+        pass(121);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertTrue(Live.alert.text, Live.alert.text.contains("did not check in"));
+        assertTrue(Live.alert.text, Live.alert.text.contains("Cab home"));
+        assertNull(store.session());
+    }
+
+    @Test
+    public void checkingInPreventsTheAlert() {
+        session(SafetySession.CHECK_IN, 1);
+        send(GuardService.ACTION_SESSION_START);
+        pass(61);
+        send(GuardService.ACTION_SESSION_STOP);
+        pass(300);
+        assertEquals(Live.Phase.IDLE, Live.phase);
+        assertNull(Live.alert);
+    }
+
+    @Test
+    public void anAppUpdateKeepsTheCheckInTimerArmed() {
+        session(SafetySession.CHECK_IN, 30);
+        AlarmManager alarms = app.getSystemService(AlarmManager.class);
+        SessionReceiver.disarm(app);
+        assertNull(shadowOf(alarms).peekNextScheduledAlarm());
+        new SessionReceiver().onReceive(app, new Intent(Intent.ACTION_MY_PACKAGE_REPLACED));
+        assertNotNull(shadowOf(alarms).peekNextScheduledAlarm());
+        assertNotNull(store.session());
+    }
+
+    @Test
+    public void withoutContactsTheScreenSaysNothingWasSent() {
+        store.saveContacts(Collections.emptyList(), false);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(20);
+        assertEquals(Live.Problem.NO_CONTACTS, Live.problem);
+        assertNull(Live.alert);
+    }
+}

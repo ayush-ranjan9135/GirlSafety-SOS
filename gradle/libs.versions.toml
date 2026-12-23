@@ -1,27 +1,24 @@
 [versions]
-agp = "8.4.0"
-appcompatVersion = "1.6.1"
-googleFirebaseAuthVersion = "22.2.0"
-googleFirebaseFirestore = "24.10.3"
+agp = "8.13.2"
 junit = "4.13.2"
+json = "20240303"
 junitVersion = "1.2.1"
+robolectric = "4.18.1"
 espressoCore = "3.6.1"
 appcompat = "1.7.0"
 material = "1.12.0"
 activity = "1.9.2"
 constraintlayout = "2.1.4"
 googleGmsGoogleServices = "4.4.2"
-firebaseAuth = "23.0.0"
-firebaseDatabase = "21.0.0"
-firebaseFirestore = "25.1.0"
 firebaseBom = "34.11.0"
 playServicesLocation = "21.3.0"
+recyclerview = "1.4.0"
+fragment = "1.9.2"
 
 [libraries]
-appcompat-v161 = { module = "androidx.appcompat:appcompat", version.ref = "appcompatVersion" }
-firebase-auth-v2220 = { module = "com.google.firebase:firebase-auth", version.ref = "googleFirebaseAuthVersion" }
-firebase-firestore-v24103 = { module = "com.google.firebase:firebase-firestore", version.ref = "googleFirebaseFirestore" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+json = { group = "org.json", name = "json", version.ref = "json" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
@@ -30,9 +27,10 @@ activity = { group = "androidx.activity", name = "activity", version.ref = "acti
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
-firebase-database = { group = "com.google.firebase", name = "firebase-database" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
+recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
+fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -1,0 +1,123 @@
+package com.example.girlssafety.sos;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+import com.example.girlssafety.R;
+import com.example.girlssafety.data.SafetySession;
+
+public final class Notifications {
+    static final int ONGOING_ID = 1;
+    static final int PROMPT_ID = 2;
+    private static final String CHANNEL_ALERT = "sos";
+    private static final String CHANNEL_SESSION = "session";
+    private static final String CHANNEL_PROMPT = "check_in";
+
+    private Notifications() {
+    }
+
+    public static void createChannels(Context c) {
+        NotificationManager manager = c.getSystemService(NotificationManager.class);
+        NotificationChannel alert = new NotificationChannel(CHANNEL_ALERT,
+                c.getString(R.string.channel_sos), NotificationManager.IMPORTANCE_HIGH);
+        // An SOS must not make noise that could give the user away.
+        alert.setSound(null, null);
+        alert.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        NotificationChannel session = new NotificationChannel(CHANNEL_SESSION,
+                c.getString(R.string.channel_session), NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel prompt = new NotificationChannel(CHANNEL_PROMPT,
+                c.getString(R.string.channel_prompt), NotificationManager.IMPORTANCE_HIGH);
+        prompt.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+        prompt.enableVibration(true);
+        prompt.setVibrationPattern(new long[]{0, 600, 300, 600, 300, 600});
+        manager.createNotificationChannel(alert);
+        manager.createNotificationChannel(session);
+        manager.createNotificationChannel(prompt);
+    }
+
+    private static NotificationCompat.Builder builder(Context c, String channel, Class<?> screen) {
+        PendingIntent open = PendingIntent.getActivity(c, 0,
+                new Intent(c, screen).putExtra(SosActivity.EXTRA_VIEW_ONLY, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
+        return new NotificationCompat.Builder(c, channel)
+                .setSmallIcon(R.drawable.ic_shield)
+                .setColor(ContextCompat.getColor(c, R.color.primary))
+                .setContentIntent(open)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
+    }
+
+    private static PendingIntent action(Context c, String action) {
+        Intent intent = new Intent(c, GuardService.class).setAction(action);
+        return PendingIntent.getForegroundService(c, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static Notification ongoing(Context c, SafetySession session) {
+        String alertChannel = Live.sosScreenVisible ? CHANNEL_SESSION : CHANNEL_ALERT;
+        switch (Live.phase) {
+            case COUNTDOWN:
+                return builder(c, alertChannel, SosActivity.class).setOngoing(true)
+                        .setContentTitle(c.getString(R.string.notif_countdown_title))
+                        .setContentText(c.getString(R.string.notif_countdown_text))
+                        .addAction(0, c.getString(R.string.cancel), action(c, GuardService.ACTION_CANCEL))
+                        .build();
+            case LOCATING:
+            case ACTIVE:
+                // No one-tap "I'm safe" here: ending an alert by accident is worse than one extra tap.
+                return builder(c, alertChannel, SosActivity.class).setOngoing(true).setOnlyAlertOnce(true)
+                        .setContentTitle(c.getString(R.string.notif_sos_title))
+                        .setContentText(c.getString(R.string.notif_sos_text))
+                        .build();
+            default:
+                break;
+        }
+        if (session != null) {
+            boolean checkIn = session.type == SafetySession.CHECK_IN;
+            NotificationCompat.Builder b = builder(c, CHANNEL_SESSION, SessionActivity.class).setOngoing(true)
+                    .setContentTitle(c.getString(checkIn ? R.string.notif_checkin_title : R.string.notif_share_title))
+                    .setContentText(c.getString(checkIn ? R.string.notif_checkin_text : R.string.notif_share_text))
+                    .setWhen(session.endsAt).setUsesChronometer(true).setChronometerCountDown(true)
+                    .addAction(0, c.getString(checkIn ? R.string.im_safe : R.string.stop_sharing),
+                            action(c, GuardService.ACTION_SESSION_STOP));
+            if (checkIn) b.addAction(0, c.getString(R.string.add_15), action(c, GuardService.ACTION_SESSION_EXTEND));
+            return b.build();
+        }
+        return builder(c, CHANNEL_SESSION, SosActivity.class)
+                .setContentTitle(c.getString(R.string.app_name)).build();
+    }
+
+    static void askIfSafe(Context c) {
+        post(c, PROMPT_ID, builder(c, CHANNEL_PROMPT, SessionActivity.class)
+                .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setContentTitle(c.getString(R.string.prompt_title))
+                .setContentText(c.getString(R.string.prompt_text))
+                .addAction(0, c.getString(R.string.im_safe), action(c, GuardService.ACTION_SESSION_STOP))
+                .addAction(0, c.getString(R.string.add_15), action(c, GuardService.ACTION_SESSION_EXTEND))
+                .build());
+    }
+
+    /** For moments when no service is running, such as after a restart. */
+    static void inform(Context c, int title, int text) {
+        post(c, PROMPT_ID, builder(c, CHANNEL_PROMPT, SessionActivity.class).setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setContentTitle(c.getString(title)).setContentText(c.getString(text))
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(c.getString(text))).build());
+    }
+
+    static void clearPrompt(Context c) {
+        c.getSystemService(NotificationManager.class).cancel(PROMPT_ID);
+    }
+
+    private static void post(Context c, int id, Notification notification) {
+        c.getSystemService(NotificationManager.class).notify(id, notification);
+    }
+}

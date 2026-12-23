@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each account can read and write only its own trusted-contact list.
+    match /emergencyContacts/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.contacts is list
+        && request.resource.data.contacts.size() <= 50
+        && (!('people' in request.resource.data)
+          || (request.resource.data.people is list && request.resource.data.people.size() <= 50));
+    }
+    // Everything else is denied by default.
+  }
+}

@@ -1,0 +1,58 @@
+# Privacy policy: Girls Safety
+
+> **Draft.** Fill in the parts in [brackets], have it reviewed for the countries you publish in, then host it at a
+> public URL. Google Play needs that URL.
+
+Effective date: [date]. Developer: [name]. Contact: [support email].
+
+## What stays on your phone
+
+Your name, medical details, trusted contacts and settings are stored inside the app. Android backup is turned off for
+this data. You can erase it in **Settings > Erase app data**.
+
+## What is sent to your trusted contacts
+
+The app sends SMS from your number to the contacts you chose when you:
+
+- start an SOS, and at intervals until you end it
+- share your location or start a timer that informs your contacts
+- do not answer when a check-in timer ends
+- send a test text
+
+These texts can contain your name, your location with its time and accuracy, and the note you wrote for a timer.
+Medical details are added to an SOS only if you turn that on. SMS is not encrypted. Your mobile operator handles it, and
+copies remain on your phone and on your contacts' phones.
+
+## What is stored online
+
+Only if you create an account. We store your email address, and the names and phone numbers of your trusted contacts, in
+Google Firebase (Authentication and Cloud Firestore) as a backup. Only your account can read that list. We never upload
+your location or medical details.
+
+## Location
+
+The app reads your location only during an SOS, a running timer or share, or when you open Nearby help. During an SOS,
+timer or share this continues while the app is not on screen, and a notification is visible the whole time.
+
+## Accessibility service
+
+If you turn on Volume key SOS, the app receives key presses from Android so it can count four quick presses of Volume
+Up. It does not store or share key presses, and it cannot read your screen.
+
+## Other companies
+
+Google Firebase stores account data. Google Play services provides location. Your maps, phone and messaging apps open
+when you choose them and follow their own policies. The app has no ads, no analytics and no data sales.
+
+## Deleting your data
+
+**Settings > Delete account** permanently deletes your account and its backup. You can also ask at
+[account deletion web page] or [support email]. Texts already sent cannot be recalled.
+
+## Children
+
+[State your minimum age and how you comply with local law. Under-18s are likely users, so get advice on this.]
+
+## Changes
+
+We will post changes here and update the date above.

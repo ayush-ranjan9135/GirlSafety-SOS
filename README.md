@@ -7,99 +7,79 @@
   <img src="https://img.shields.io/badge/Status-Active-brightgreen?style=for-the-badge" />
 </p>
 
-**GirlSafety-SOS** is a real-time emergency response application designed to provide an immediate safety net for women. With a single "SOS" trigger—either via a button or hardware volume keys—the app automatically broadcasts emergency alerts with live GPS coordinates to trusted contacts.
+**Girls Safety** is an Android app that texts your location to people you trust when you need help. It works without internet and without an account.
 
 ---
 
-## 📌 Problem Statement
-In high-stress situations, victims of danger often face:
-*   **Time Constraints**: No time to dial numbers or type messages.
-*   **Panic**: Difficulty explaining their exact location.
-*   **Device Accessibility**: Inability to unlock the phone or open an app.
-*   **Data Portability**: Losing emergency contact info when switching phones.
+## What it does
 
-## 💡 The Solution
-Our app simplifies emergency response into an **instant action**:
-*   **Dual Trigger System**: SOS button in-app + **Volume Up Button (4x press)** trigger that works even when the app is closed.
-*   **Automated Geolocation**: Sends a direct **Google Maps link** of the user's live coordinates.
-*   **SMS-Based Alerting**: Reliable communication that works without a data connection.
-*   **Cloud Persistence**: Securely stores contacts in **Firebase Firestore**.
+- **SOS**: one tap, a countdown you can cancel, then an SMS with your location to every trusted contact. The screen shows what the network reported for each person and retries failed texts.
+- **Volume key SOS**: four presses of Volume Up, less than 2 seconds apart, in any app or on the lock screen, even if the app was closed. Sent after 3 seconds you can cancel in (adjustable, can be 0). Optional, uses an accessibility service.
+- **See the presses count**: four dots on Home fill as you press. Setup has a practice step that never sends anything.
+- **What is happening**: during an SOS, one tap tells contacts you are being followed, attacked and so on. You can also add your own words to every SOS.
+- **SOS history** on the phone.
+- **Quick Settings tile and app shortcut** to start an SOS from outside the app.
+- **Check-in timer**: if you do not check in, your contacts get an SOS with your location and plan.
+- **Location sharing** by SMS for a set time. Contacts need no app and no internet.
+- **Fake call, siren, flashlight, helplines and official complaint sites (India), nearby help, safety guide.**
+- **SOS check**: shows whether contacts, permissions and location are ready, and sends a test text.
+- **English and Hindi**, light and dark theme, and a "Less motion" switch.
 
----
+An account is optional. It only backs up trusted contacts to Firebase. Alerts always use the copy on the phone.
 
-## 🏗️ Project Architecture
-The application follows a modular architecture:
+## What it cannot do
 
-### 📱 Presentation Layer (UI)
-*   **MainActivity**: The primary SOS dashboard.
-*   **AddNumbersActivity**: Cloud-synced emergency contact manager.
-*   **LoginActivity / RegisterActivity**: Secure user authentication.
+- It does not contact the police.
+- It needs a SIM that can send SMS, and mobile signal. Operator charges apply.
+- Volume key SOS does not work while the screen is fully off: Android does not pass the keys on. Press the power button first, then Volume Up four times. There is no need to unlock.
+- After a restart, unlock the phone once before volume key SOS works.
+- Contacts get location texts, not a live moving map.
 
-### ⚙️ Logic Layer
-*   **SafetyAccessibilityService**: Monitors hardware buttons (Volume Up) to trigger alerts while the app is in the background or the screen is off.
-*   **Location Engine**: Uses `FusedLocationProviderClient` for fresh, high-accuracy GPS tracking.
-*   **SMS Dispatcher**: Uses `SmsManager` with Multipart support to ensure long messages with links are delivered.
+## Permissions
 
-### ☁️ Data Layer
-*   **Authentication**: Secure login/registration via Firebase Auth.
-*   **Storage**: Cloud Firestore real-time NoSQL database for contact management.
+| Permission | Why |
+|---|---|
+| `SEND_SMS` | Alerts, location shares and test texts |
+| Location (while in use) | Position in alerts, and nearby help |
+| Notifications | Shows a running SOS, asks "Are you safe?" |
+| Foreground service (location) | Keeps an SOS, timer or share running |
+| Accessibility service (optional) | Counts Volume Up presses in other apps |
 
----
+Not requested: contacts, call, storage, SMS reading, background location.
 
-## 🔄 App Flow
-1.  **Onboarding**: User creates a secure account.
-2.  **Configuration**: User adds trusted contacts (synced to cloud).
-3.  **Emergency Trigger**:
-    *   **Manual**: Tap the SOS button in the app.
-    *   **Panic Mode**: Press the **Volume Up button 4 times** quickly (works even if the app is closed).
-4.  **Broadcast**: 
-    *   App fetches fresh GPS coordinates.
-    *   App pulls contacts from Firestore.
-    *   Sends automated SMS with a Google Maps link to all contacts.
+## Code map
 
----
-
-## ✨ Key Features
-*   🚨 **Volume Button Trigger**: Activate SOS without even looking at or unlocking your phone.
-*   📍 **Live Tracking**: Direct navigation links for responders.
-*   📇 **Smart Contact Manager**: Add, Edit, and Delete contacts with cloud sync.
-*   🔐 **Secure Profiles**: Data protected by Firebase security.
-*   🎨 **Material UI**: High-contrast, easy-to-use interface.
-
----
-
-## 🛠️ Tech Stack
-| Category | Technology |
-| :--- | :--- |
-| **Language** | Java (JDK 8) |
-| **Mobile Platform** | Android (Min SDK 26) |
-| **Backend** | Firebase (Auth & Firestore) |
-| **Location API** | Google Fused Location Provider |
-| **UI Framework** | Material Design Components |
-
----
-
-## 📂 Project Structure
 ```text
-📁 GirlSafety-SOS
- ├── 📁 app
- │    ├── 📁 src/main/java (Source Code)
- │    │    └── 📁 com.example.girlssafety
- │    │         ├── MainActivity.java
- │    │         ├── AddNumbersActivity.java
- │    │         ├── SafetyAccessibilityService.java
- │    │         └── ...
- │    └── 📁 src/main/res (Resources)
- └── 📄 README.md
+app/src/main/java/com/example/girlssafety
+├── sos/     GuardService runs every alert, timer and share; SmsSender tracks delivery; AlertMessages holds all wording
+├── data/    SafetyStore (on the phone), ContactSync (Firestore backup), Locator
+├── tools/   Fake call, siren, helplines, nearby, guide
+├── ui/      BaseActivity, list rows, permission requests, readiness checks
+└── *.java   Home, contacts, sign-in, settings, onboarding
 ```
 
----
+## Build
 
-## 🚀 Getting Started
-1. Clone the repo: `git clone https://github.com/ayush-ranjan9135/GirlSafety-SOS.git`
-2. Add your `google-services.json` to the `/app` directory.
-3. Enable **Accessibility Service** in your phone settings for "Girls Safety".
-4. Run on a physical device for SMS/GPS testing.
+1. Open in Android Studio with JDK 17 or newer. Android SDK 36 is required.
+2. Put your Firebase `google-services.json` in `app/`.
+3. Deploy the database rules: `firebase deploy --only firestore:rules`.
+4. Run:
+
+```bash
+./gradlew assembleDebug        # debug app
+./gradlew testDebugUnitTest    # unit, SOS flow and screen tests, no phone needed
+./gradlew lintDebug            # static checks
+./gradlew bundleRelease        # store build, see docs/PLAY_RELEASE.md
+```
+
+Test SMS and location on a real phone.
+
+## Documents
+
+- [Play release checklist](docs/PLAY_RELEASE.md)
+- [Privacy policy draft](docs/PRIVACY_POLICY.md) and [terms draft](docs/TERMS.md)
+- [Research](docs/RESEARCH.md)
+- [Design system](docs/DESIGN.md)
 
 ---
 

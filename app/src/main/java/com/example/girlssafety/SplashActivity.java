@@ -1,21 +1,20 @@
 package com.example.girlssafety;
 
+import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import androidx.appcompat.app.AppCompatActivity;
 
-public class SplashActivity extends AppCompatActivity {
+import com.example.girlssafety.data.ContactSync;
+import com.example.girlssafety.data.SafetyStore;
+
+/** Launcher entry. Goes straight on: a safety app must not make people wait for a splash screen. */
+public class SplashActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_splash);
-
-        // Delay for 2 seconds and navigate to LoginActivity
-        new Handler().postDelayed(() -> {
-            Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
-            startActivity(intent);
-            finish();
-        }, 2000); // 2 seconds delay
+        // People who signed in with version 1 are already set up.
+        boolean ready = new SafetyStore(this).onboarded() || ContactSync.isSignedIn();
+        startActivity(new Intent(this, ready ? MainActivity.class : OnboardingActivity.class));
+        finish();
     }
 }

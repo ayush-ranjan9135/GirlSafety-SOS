@@ -1,0 +1,99 @@
+package com.example.girlssafety.sos;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+import com.example.girlssafety.R;
+import com.example.girlssafety.data.Fix;
+import com.example.girlssafety.data.Locator;
+import com.example.girlssafety.data.SafetySession;
+import com.example.girlssafety.data.SafetyStore;
+
+/**
+ * Safety net for check-in timers: if the phone maker's battery saver or a restart stopped the service,
+ * a system alarm still sends the missed check-in alert.
+ */
+public class SessionReceiver extends BroadcastReceiver {
+    private static final String ACTION_BACKUP = "session_backup";
+    private static final long BACKUP_DELAY_MS = 30_000;
+
+    static void arm(Context context, SafetySession session) {
+        context.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                session.endsAt + SafetySession.GRACE_MS + BACKUP_DELAY_MS, intent(context));
+    }
+
+    static void disarm(Context context) {
+        context.getSystemService(AlarmManager.class).cancel(intent(context));
+    }
+
+    private static PendingIntent intent(Context context) {
+        return PendingIntent.getBroadcast(context, 0,
+                new Intent(context, SessionReceiver.class).setAction(ACTION_BACKUP),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        SafetyStore store = new SafetyStore(context);
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+            onRestart(context, store);
+            return;
+        }
+        SafetySession session = store.session();
+        if (session == null || GuardService.isRunning()) return;
+        if (session.type == SafetySession.SHARE) {
+            store.saveSession(null);
+            return;
+        }
+        if (GuardService.resumeIfNeeded(context, false)) return;
+        sendWithoutService(context, store, session);
+    }
+
+    /** A phone restart or an app update stopped the service. */
+    private void onRestart(Context context, SafetyStore store) {
+        if (store.sosStartedAt() != 0) {
+            Notifications.inform(context, R.string.boot_sos_title, R.string.boot_sos_text);
+            return;
+        }
+        SafetySession session = store.session();
+        if (session == null) return;
+        if (session.type == SafetySession.SHARE) {
+            store.saveSession(null);
+            Notifications.inform(context, R.string.boot_share_title, R.string.boot_share_text);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (session.isDue(now)) {
+            // The phone was off when the timer ended. Give time to unlock and answer first.
+            session.endsAt = now + 2 * 60_000L;
+            store.saveSession(session);
+        }
+        arm(context, session);
+        Notifications.inform(context, R.string.boot_checkin_title, R.string.boot_checkin_text);
+    }
+
+    private void sendWithoutService(Context context, SafetyStore store, SafetySession session) {
+        store.saveSession(null);
+        store.setSosStartedAt(System.currentTimeMillis());
+        store.setSosSent();
+        PendingResult pending = goAsync();
+        Locator.locate(context, 6_000, (Fix fix) -> {
+            if (GuardService.canSendSms(context) && !store.contacts().isEmpty()) {
+                Live.phase = Live.Phase.ACTIVE;
+                Live.fix = fix;
+                Live.alertText = AlertMessages.sos(store.name(), session.note, fix,
+                        System.currentTimeMillis(), store.medicalForAlert(), "");
+                store.addHistory(GuardService.SOURCE_CHECK_IN, false, store.contacts().size());
+                Live.alert = SmsSender.send(context, store.contacts(), Live.alertText, true);
+                Notifications.inform(context, R.string.missed_sent_title, R.string.missed_sent_text);
+            } else {
+                Notifications.inform(context, R.string.missed_sent_title, R.string.missed_failed_text);
+            }
+            pending.finish();
+        });
+    }
+}
