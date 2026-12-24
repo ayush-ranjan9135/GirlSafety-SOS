@@ -20,7 +20,8 @@
 - **SOS history** on the phone.
 - **Quick Settings tile and app shortcut** to start an SOS from outside the app.
 - **Check-in timer**: if you do not check in, your contacts get an SOS with your location and plan.
-- **Location sharing** by SMS for a set time. Contacts need no app and no internet.
+- **Location sharing** by SMS for a set time, with the people you choose. Contacts need no app and no internet.
+- **Live map link** (optional, needs an account): opens in any browser and moves with you until you stop. In an SOS, contacts can press "I have seen this" and you see who did. Off for SOS until you turn it on.
 - **Fake call, siren, flashlight, helplines and official complaint sites (India), nearby help, safety guide.**
 - **SOS check**: shows whether contacts, permissions and location are ready, and sends a test text.
 - **English and Hindi**, light and dark theme, and a "Less motion" switch.
@@ -33,7 +34,7 @@ An account is optional. It saves contacts, profile, settings and SOS history to 
 - It needs a SIM that can send SMS, and mobile signal. Operator charges apply.
 - Volume key SOS does not work while the screen is fully off: Android does not pass the keys on. Press the power button first, then Volume Up five times. There is no need to unlock.
 - After a restart, unlock the phone once before volume key SOS works.
-- Contacts get location texts, not a live moving map.
+- The live map needs internet on both phones. Location texts do not.
 
 ## Permissions
 
@@ -79,6 +80,9 @@ Test SMS and location on a real phone.
 - [Firebase setup: rules, reset page, reset email](docs/FIREBASE_SETUP.md)
 - [Play release checklist](docs/PLAY_RELEASE.md)
 - [Privacy policy draft](docs/PRIVACY_POLICY.md) and [terms draft](docs/TERMS.md)
+- [Feature status](docs/FEATURE_STATUS.md) and [roadmap](docs/PRODUCT_ROADMAP.md)
+- [Audit](docs/PROJECT_AUDIT.md), [architecture](docs/TECHNICAL_ARCHITECTURE.md), [database](docs/DATABASE_SCHEMA.md), [API](docs/API_DOCUMENTATION.md)
+- [Security review](docs/SECURITY_REVIEW.md), [permissions](docs/ANDROID_PERMISSIONS.md), [test report](docs/TESTING_REPORT.md)
 - [Research](docs/RESEARCH.md)
 - [Design system](docs/DESIGN.md)
 

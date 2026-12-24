@@ -6,8 +6,10 @@ import android.content.SharedPreferences;
 import com.example.girlssafety.Contact;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Everything the app needs in an emergency, kept in app-private storage on the phone.
@@ -106,7 +108,8 @@ public final class SafetyStore {
     public void clearAccount() {
         SharedPreferences.Editor edit = prefs.edit();
         for (String key : AccountData.SETTINGS.keySet()) edit.remove(key);
-        edit.remove(CONTACTS).remove("history").remove(HISTORY_ENTRY).commit();
+        edit.remove(CONTACTS).remove("history").remove(HISTORY_ENTRY).remove("live_to_delete").remove(LiveShare.ALERT)
+                .remove(LiveShare.SESSION).commit();
         detachAccount();
     }
 
@@ -146,6 +149,50 @@ public final class SafetyStore {
         prefs.edit().putBoolean("sos_sent", true).commit();
     }
 
+    // Live map links; see LiveShare.
+
+    String liveShare(String slot) {
+        return prefs.getString(slot, null);
+    }
+
+    void saveLiveShare(String slot, String json) {
+        prefs.edit().putString(slot, json).commit();
+    }
+
+    /** Forgets the link's secret and notes that its document still has to be deleted. */
+    void endLiveShare(String slot, String documentId) {
+        Set<String> waiting = liveSharesToDelete();
+        waiting.add(documentId);
+        prefs.edit().remove(slot).putStringSet("live_to_delete", waiting).commit();
+    }
+
+    public Set<String> liveSharesToDelete() {
+        return new HashSet<>(prefs.getStringSet("live_to_delete", new HashSet<>()));
+    }
+
+    void liveShareDeleted(String documentId) {
+        Set<String> waiting = liveSharesToDelete();
+        if (waiting.remove(documentId)) prefs.edit().putStringSet("live_to_delete", waiting).commit();
+    }
+
+    /** Off until the user turns it on: it needs internet and uploads the position. */
+    public boolean liveMapWithSos() {
+        return prefs.getBoolean("live_sos", false);
+    }
+
+    public void setLiveMapWithSos(boolean on) {
+        prefs.edit().putBoolean("live_sos", on).apply();
+    }
+
+    /** The last choice for a location share or timer. */
+    public boolean liveMapWithSession() {
+        return prefs.getBoolean("live_link", true);
+    }
+
+    public void setLiveMapWithSession(boolean on) {
+        prefs.edit().putBoolean("live_link", on).apply();
+    }
+
     // SOS history
 
     public List<SosHistory.Entry> history() {
@@ -164,14 +211,15 @@ public final class SafetyStore {
                 .putLong(HISTORY_ENTRY, cancelled ? 0 : entry.time).apply();
     }
 
-    public void updateLatestHistory(int reached, int total) {
+    public void updateLatestHistory(int reached, int total, int seen) {
         List<SosHistory.Entry> entries = history();
         long current = prefs.getLong(HISTORY_ENTRY, 0);
         for (SosHistory.Entry e : entries) {
             // Not simply the first one: the list can hold an SOS from the account's other phone.
-            if (e.time != current || e.reached == reached && e.total == total) continue;
+            if (e.time != current || e.reached == reached && e.total == total && e.seen == seen) continue;
             e.reached = reached;
             e.total = total;
+            e.seen = seen;
             prefs.edit().putString("history", SosHistory.toJson(entries)).apply();
         }
     }

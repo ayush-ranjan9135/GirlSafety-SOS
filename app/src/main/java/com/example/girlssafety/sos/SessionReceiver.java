@@ -9,6 +9,7 @@ import android.content.Intent;
 import com.example.girlssafety.Contact;
 import com.example.girlssafety.R;
 import com.example.girlssafety.data.Fix;
+import com.example.girlssafety.data.LiveShare;
 import com.example.girlssafety.data.Locator;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
@@ -50,6 +51,7 @@ public class SessionReceiver extends BroadcastReceiver {
         if (session == null || GuardService.isRunning()) return;
         if (session.type == SafetySession.SHARE) {
             store.saveSession(null);
+            LiveShare.close(context, LiveShare.SESSION);
             return;
         }
         if (GuardService.resumeIfNeeded(context, false)) return;
@@ -66,6 +68,7 @@ public class SessionReceiver extends BroadcastReceiver {
         if (session == null) return;
         if (session.type == SafetySession.SHARE) {
             store.saveSession(null);
+            LiveShare.close(context, LiveShare.SESSION);
             Notifications.inform(context, R.string.boot_share_title, R.string.boot_share_text);
             return;
         }
@@ -81,6 +84,7 @@ public class SessionReceiver extends BroadcastReceiver {
 
     private void sendWithoutService(Context context, SafetyStore store, SafetySession session) {
         store.saveSession(null);
+        LiveShare.close(context, LiveShare.SESSION);
         store.setSosStartedAt(System.currentTimeMillis());
         store.setSosSent();
         PendingResult pending = goAsync();

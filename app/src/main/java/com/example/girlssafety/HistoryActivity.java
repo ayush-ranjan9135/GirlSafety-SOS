@@ -38,7 +38,8 @@ public class HistoryActivity extends BaseActivity {
                     : GuardService.SOURCE_BUTTON.equals(e.source) ? R.string.history_button : R.string.history_check_in;
             Rows.add(card, icon, format.format(new Date(e.time)), getString(how) + ". "
                     + (e.cancelled ? getString(R.string.history_cancelled)
-                    : getString(R.string.sent_title, e.reached, e.total)), null);
+                    : getString(R.string.sent_title, e.reached, e.total)
+                    + (e.seen == 0 ? "" : ". " + getString(R.string.history_seen, e.seen))), null);
         }
         if (!entries.isEmpty()) {
             Rows.add(Rows.card(list), R.drawable.ic_delete, R.string.history_clear, 0, v -> {

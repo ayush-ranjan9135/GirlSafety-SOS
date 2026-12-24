@@ -331,11 +331,19 @@ public class SosActivity extends BaseActivity {
                         ? R.string.status_retrying : R.string.status_failed;
             }
             String phone = r.contact.getPhoneNumber();
-            View row = Rows.add(recipients, icon, r.contact.getLabel(), getString(text), v -> dial(phone));
+            String status = getString(text);
+            Long seen = Live.seen.get(r.contact.getId());
+            if (seen != null && dispatch == Live.alert) {
+                icon = R.drawable.ic_check_circle;
+                color = R.color.safe;
+                status = getString(R.string.status_seen, DateFormat.getTimeInstance(DateFormat.SHORT)
+                        .format(new Date(seen)));
+            }
+            View row = Rows.add(recipients, icon, r.contact.getLabel(), status, v -> dial(phone));
             Rows.setIcon(row, icon, color);
             ((android.widget.ImageView) row.findViewById(R.id.row_end)).setImageResource(R.drawable.ic_phone);
             row.setContentDescription(getString(R.string.recipient_description,
-                    r.contact.getLabel(), getString(text)));
+                    r.contact.getLabel(), status));
         }
     }
 
@@ -345,14 +353,16 @@ public class SosActivity extends BaseActivity {
         // After a restart there is no alert to describe until the next update.
         boolean known = Live.alert != null || fix != null;
         view.setVisibility(live && known && Live.phase == Live.Phase.ACTIVE ? View.VISIBLE : View.GONE);
+        String map = Live.alertMap == null ? "" : "\n" + getString(Live.alertMap.isReached()
+                ? R.string.live_on : R.string.live_waiting);
         if (fix == null) {
-            view.setText(R.string.location_missing);
+            view.setText(getString(R.string.location_missing) + map);
             return;
         }
         String time = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(fix.timeMs));
         String text = getString(R.string.location_sent, time, Math.max(1, Math.round(fix.accuracyMeters)));
         if (Live.updatesFinished) text += " " + getString(R.string.updates_finished);
-        view.setText(text);
+        view.setText(text + map);
     }
 
     private void show(int id, boolean visible) {

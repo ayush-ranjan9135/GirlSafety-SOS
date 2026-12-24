@@ -58,7 +58,7 @@ public final class AccountSync {
     }
 
     /** Memory only: Firestore's own disk cache would outlive a sign-out. SafetyStore is the offline copy. */
-    private static FirebaseFirestore database() {
+    static FirebaseFirestore database() {
         FirebaseFirestore database = FirebaseFirestore.getInstance();
         if (database == configured) return database;
         FirebaseFirestoreSettings.Builder settings = new FirebaseFirestoreSettings.Builder()

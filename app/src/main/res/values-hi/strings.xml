@@ -307,7 +307,7 @@
     <string name="privacy_sent">आपके संपर्कों को भेजा जाता है</string>
     <string name="privacy_sent_text">SOS शुरू करने, लोकेशन शेयर करने या चेक-इन छूटने पर आपका नाम और लोकेशन SMS से जाते हैं। चिकित्सा जानकारी SOS में तभी जुड़ती है जब आप उसे चालू करें। SMS एन्क्रिप्टेड नहीं होता, और SMS आपके संपर्कों के फ़ोन में रहते हैं।</string>
     <string name="privacy_account">अगर आप खाता बनाती हैं</string>
-    <string name="privacy_account_text">आपका ईमेल, संपर्क, नाम, चिकित्सा जानकारी, सेटिंग और SOS इतिहास (समय और नतीजा, जगह कभी नहीं) Google Firebase में रखे जाते हैं। इन्हें सिर्फ़ आपका खाता पढ़ सकता है। आपकी लोकेशन कभी अपलोड नहीं होती। साइन आउट करने पर ये फ़ोन से हटते हैं, और खाता हटाने पर ऑनलाइन से भी।</string>
+    <string name="privacy_account_text">आपका ईमेल, संपर्क, नाम, चिकित्सा जानकारी, सेटिंग और SOS इतिहास (समय और नतीजा, जगह कभी नहीं) Google Firebase में रखे जाते हैं। इन्हें सिर्फ़ आपका खाता पढ़ सकता है। आपकी लोकेशन सिर्फ़ तब अपलोड होती है जब लाइव मैप का लिंक चालू हो: एन्क्रिप्ट करके, सिर्फ़ सबसे नई जगह, और बंद करते ही हटा दी जाती है। मैप खोलने वालों को उसकी तस्वीरें OpenStreetMap से मिलती हैं, जो मोटे तौर पर जान सकता है कि वे कौन सा इलाका देख रहे हैं। साइन आउट करने पर ये फ़ोन से हटते हैं, और खाता हटाने पर ऑनलाइन से भी।</string>
     <string name="privacy_never">ऐप क्या कभी नहीं करता</string>
     <string name="privacy_never_text">यह ऑडियो या वीडियो रिकॉर्ड नहीं करता, पीछे से आपको ट्रैक नहीं करता, विज्ञापन नहीं दिखाता और डेटा नहीं बेचता। लोकेशन सिर्फ़ SOS, टाइमर, शेयर या आस-पास खोज के दौरान, या जब आप अपनी लोकेशन देखती हैं, तभी इस्तेमाल होती है।</string>
     <string name="privacy_limits">यह किसकी गारंटी नहीं दे सकता</string>
@@ -434,4 +434,22 @@
     <string name="sign_out_unsaved_title">कुछ बदलाव अभी सेव नहीं हुए</string>
     <string name="sign_out_unsaved_text">आपके नए बदलाव खाते तक नहीं पहुँचे। अभी साइन आउट करने पर वे खो जाएँगे। इंटरनेट से जुड़कर फिर कोशिश करें।</string>
     <string name="sign_out_anyway">फिर भी साइन आउट करें</string>
+    <string name="people_label">किसके साथ साझा करें</string>
+    <string name="people_none">कम से कम एक व्यक्ति चुनें।</string>
+    <string name="until_choose">एक समय तक…</string>
+    <string name="until_too_long">अगले 12 घंटों के अंदर का समय चुनें।</string>
+    <string name="interval_link_only">सिर्फ़ लाइव मैप</string>
+    <string name="live_map">लाइव मैप का लिंक जोड़ें</string>
+    <string name="live_map_text">किसी भी ब्राउज़र में खुलता है और आपके साथ चलता है। दोनों फ़ोन पर इंटरनेट चाहिए। जब तक आप बंद न करें, लिंक रखने वाला कोई भी देख सकता है कि आप कहाँ हैं।</string>
+    <string name="live_needs_account">लाइव मैप के लिए खाता चाहिए, ताकि सिर्फ़ आप उसे बदल या बंद कर सकें। लोकेशन वाले मैसेज बिना खाते के भी जाते हैं।</string>
+    <string name="live_share">लिंक किसी और तरह भेजें</string>
+    <string name="live_open">देखें कि उन्हें क्या दिखता है</string>
+    <string name="live_share_text">Girls Safety में मेरी लाइव लोकेशन देखें: %1$s</string>
+    <string name="live_on">लाइव मैप चालू है।</string>
+    <string name="live_waiting">लाइव मैप इंटरनेट का इंतज़ार कर रहा है। मैसेज इसके बिना भी जाते हैं।</string>
+    <string name="live_failed">लाइव मैप शुरू नहीं हो सका, इसलिए आपकी लोकेशन मैसेज से भेजी जा रही है।</string>
+    <string name="status_seen">%1$s बजे “I have seen this” दबाया</string>
+    <string name="history_seen">%1$d ने देखा</string>
+    <string name="live_sos">SOS के साथ लाइव मैप</string>
+    <string name="live_sos_text">एक लिंक जोड़ता है जो दिखाता है कि आप चलते हुए कहाँ हैं। खाता और इंटरनेट चाहिए। SOS इसका इंतज़ार कभी नहीं करता।</string>
 </resources>

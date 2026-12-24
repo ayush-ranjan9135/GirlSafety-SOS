@@ -24,6 +24,7 @@ import android.view.KeyEvent;
 import com.example.girlssafety.Contact;
 import com.example.girlssafety.FakeFirebase;
 import com.example.girlssafety.SafetyAccessibilityService;
+import com.example.girlssafety.data.LiveShare;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
 
@@ -64,6 +65,8 @@ public class SosFlowTest {
         ShadowSubscriptionManager.setDefaultSmsSubscriptionId(1);
         Live.resetAlert();
         Live.sessionDispatch = null;
+        Live.alertMap = null;
+        Live.sessionMap = null;
     }
 
     @After
@@ -427,6 +430,88 @@ public class SosFlowTest {
         pass(70);
         assertEquals(1, Live.updatesSent);
         assertEquals(15, Live.fix.accuracyMeters, 0);
+    }
+
+    @Test
+    public void withoutAnAccountTheLiveMapIsSimplyLeftOut() {
+        store.setLiveMapWithSos(true);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertEquals(2, Live.alert.recipients.size());
+        assertFalse(text(0), text(0).contains("Live map"));
+        assertNull(Live.alertMap);
+    }
+
+    @Test
+    public void everyContactGetsTheirOwnLiveLinkAndItEndsWithTheSos() {
+        store.setLiveMapWithSos(true);
+        Live.alertMap = LiveShare.begin(app, LiveShare.ALERT, System.currentTimeMillis() + 60_000_000,
+                store.contacts(), null);
+        gps(12.97160, 77.59460);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertTrue(text(0), text(0).matches("(?s).*\nLive map: https://test\\.web\\.app/live/#[0-9A-Za-z]{22}-0"));
+        assertTrue(text(1), text(1).endsWith("-1"));
+        assertTrue("the plain position is always there too", text(0).contains("q=12.97160,77.59460"));
+        assertFalse(Live.alertText, Live.alertText.matches("(?s).*-\\d"));
+        send(GuardService.ACTION_SAFE);
+        assertNull(Live.alertMap);
+        assertNull("the secret is forgotten", LiveShare.restore(app, LiveShare.ALERT, null));
+        assertEquals("and the online copy is marked for deletion", 1, store.liveSharesToDelete().size());
+    }
+
+    @Test
+    public void someoneSeeingTheAlertIsKeptInTheHistory() {
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        Live.seen.put(store.contacts().get(1).getId(), System.currentTimeMillis());
+        send(GuardService.ACTION_SAFE);
+        assertEquals(1, store.history().get(0).seen);
+    }
+
+    @Test
+    public void onlyTheChosenPeopleHearAboutAShare() {
+        SafetySession session = session(SafetySession.SHARE, 30);
+        session.contactsInformed = true;
+        session.people.add(store.contacts().get(1).getId());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertEquals("Asha", Live.sessionDispatch.recipients.get(0).contact.getName());
+        send(GuardService.ACTION_SESSION_STOP);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(Live.sessionDispatch.recipients.get(0).text.contains("stopped sharing"));
+    }
+
+    @Test
+    public void ifTheMapCannotStartTheShareFallsBackToTexts() {
+        SafetySession session = session(SafetySession.SHARE, 30);
+        session.contactsInformed = true;
+        session.liveMap = true;
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        assertTrue(Live.sessionMapFailed);
+        assertNull(Live.sessionMap);
+        assertFalse(Live.sessionDispatch.recipients.get(0).text.contains("Live map"));
+        assertEquals("a share must not go silent", 15, store.session().intervalMinutes);
+    }
+
+    @Test
+    public void aChosenEndTimeIsTheNextTimeTheClockShowsIt() {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        now.set(2026, 11, 24, 22, 30, 0);
+        now.set(java.util.Calendar.MILLISECOND, 0);
+        long start = now.getTimeInMillis();
+        assertEquals(30 * 60_000L, SessionActivity.nextTime(23 * 60, start) - start);
+        assertEquals("after midnight", 2 * 3_600_000L, SessionActivity.nextTime(30, start) - start);
+        assertEquals("the same minute means tomorrow", 24 * 3_600_000L,
+                SessionActivity.nextTime(22 * 60 + 30, start) - start);
     }
 
     @Test

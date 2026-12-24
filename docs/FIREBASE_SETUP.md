@@ -24,6 +24,10 @@ the same project.
 
 Check: <https://girls-safety-1ca35.web.app/account/> opens and says "This link no longer works" (there is no code in
 that address), and <https://girls-safety-1ca35.web.app/logo.png> shows the logo used in the email.
+<https://girls-safety-1ca35.web.app/live/> must say "This link is incomplete". Live map links work only after this step.
+
+Optional: Firestore > Time-to-live, collection `liveShares`, field `expiresAt`. It removes the rare leftovers of phones that
+never came back online. They cannot be read after their end time either way. Check the pricing of this feature first.
 
 ## 3. The reset email
 
@@ -61,6 +65,8 @@ release, add your own domain (**Customize domain** on the same screen, needs DNS
   `people` (`id`, `name`, `phone`, `relationship`, `isPrimary`, `createdAt`, `updatedAt`), `settings`, `history` and
   `updatedAt`. Only the signed-in user with that ID can open it.
 
+- `liveShares/` holds live map links. See [Database](DATABASE_SCHEMA.md).
+
 ## Test without the live project
 
 Needs Node.js and Java.
@@ -68,6 +74,9 @@ Needs Node.js and Java.
 ```bash
 # Rules and reset, automatic
 firebase emulators:exec --project demo-girls "node --test firebase/test/backend.test.mjs"
+
+# The app's live map upload against the real rules (Windows: .\\gradlew.bat)
+firebase emulators:exec --only auth,firestore --project demo-girls "./gradlew testDebugUnitTest --tests *LiveShareBackendTest -PfirebaseEmulator=127.0.0.1"
 
 # The app on an Android emulator against a local backend
 firebase emulators:start --project girls-safety-1ca35

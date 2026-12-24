@@ -27,7 +27,8 @@ used hands-on. Behance and Awwwards returned nothing usable; Mobbin and Dribbble
 - **Area safety scores and community reports.** They need moderation and verification that a small team cannot
   promise, and an unverified "safe" label can hurt someone. The app links to official complaint sites instead.
 - **Hidden audio or video recording.** Consent and legal risk, and hard to defend under Play policy.
-- **A live map for contacts.** It needs a hosted web page and a running backend. Location texts work today without either.
+- **A live map for contacts.** Decided against at first, because it needs a hosted page and a backend. Added on
+  24 December 2026 as an optional extra; location texts still work without either.
 
 ## Pages read
 

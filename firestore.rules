@@ -23,6 +23,32 @@ service cloud.firestore {
       allow get, delete: if isOwner();
       allow create, update: if isOwner() && isValid(request.resource.data);
     }
+    // One live map link each. The name of the document is derived from the secret in the link, so knowing it is the
+    // permission to read. The position in it is encrypted with a key that never gets here. Nobody can list links.
+    match /liveShares/{shareId} {
+      function isShare(data) {
+        return data.keys().hasOnly(['owner', 'data', 'expiresAt', 'updatedAt'])
+          && data.owner == request.auth.uid
+          && data.data is string && data.data.size() <= 1000
+          && data.updatedAt == request.time
+          && data.expiresAt is timestamp && data.expiresAt < request.time + duration.value(25, 'h');
+      }
+      allow get: if resource != null && resource.data.expiresAt > request.time;
+      allow create: if request.auth != null && shareId.matches('^[0-9a-f]{32}$') && isShare(request.resource.data);
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid && isShare(request.resource.data);
+      // Deleting twice is fine: the phone repeats it until it is sure.
+      allow delete: if request.auth != null && (resource == null || resource.data.owner == request.auth.uid);
+
+      // "I have seen this". At most one per contact, never changed afterwards, and only a time.
+      match /seen/{person} {
+        function share() {
+          return get(/databases/$(database)/documents/liveShares/$(shareId)).data;
+        }
+        allow read: if request.auth != null && share().owner == request.auth.uid;
+        allow create: if person.matches('^[0-9]{1,2}$') && share().expiresAt > request.time
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      }
+    }
     // Everything else is denied by default.
   }
 }

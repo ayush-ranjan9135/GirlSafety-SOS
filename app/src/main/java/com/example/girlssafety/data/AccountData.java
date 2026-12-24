@@ -21,7 +21,8 @@ public final class AccountData {
         for (String key : new String[]{"name", "blood", "medical", "sos_message", "sos_condition", "fake_caller"}) {
             SETTINGS.put(key, String.class);
         }
-        for (String key : new String[]{"share_medical", "sos_siren", "volume_in_app", "less_motion"}) {
+        for (String key : new String[]{"share_medical", "sos_siren", "volume_in_app", "less_motion",
+                "live_sos", "live_link"}) {
             SETTINGS.put(key, Boolean.class);
         }
         for (String key : new String[]{"countdown", "countdown_volume", "sos_updates", "theme",
@@ -87,6 +88,7 @@ public final class AccountData {
             event.put("cancelled", e.cancelled);
             event.put("reached", e.reached);
             event.put("total", e.total);
+            event.put("seen", e.seen);
             events.add(event);
         }
         data.put("history", events);
@@ -107,6 +109,7 @@ public final class AccountData {
                 e.cancelled = Boolean.TRUE.equals(event.get("cancelled"));
                 e.reached = event.get("reached") instanceof Number ? ((Number) event.get("reached")).intValue() : 0;
                 e.total = event.get("total") instanceof Number ? ((Number) event.get("total")).intValue() : 0;
+                e.seen = event.get("seen") instanceof Number ? ((Number) event.get("seen")).intValue() : 0;
                 history.add(e);
             }
         }

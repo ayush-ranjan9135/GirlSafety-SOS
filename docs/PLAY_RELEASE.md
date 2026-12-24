@@ -41,7 +41,7 @@ Policy details checked on 23 December 2026. Check them again before you submit.
 | Email address | Yes, optional | No | Account management |
 | Contacts (names, numbers, relationship) | Yes, optional | No | Only with an account |
 | Name, app settings, SOS history (no places) | Yes, optional | Name is sent by SMS at the user's request | Only with an account |
-| Precise location | No | Sent by SMS at the user's request | Not sent to the developer. Check Google's current wording on user-initiated transfers. |
+| Precise location | Yes, optional | Sent by SMS or live link at the user's request | Stored only while a live map link is on, end-to-end encrypted, latest position only. Check Google's current wording. |
 | Health info (blood group, medical notes) | Yes, optional | Sent by SMS only after opt-in | Only with an account, if filled in |
 
 Encrypted in transit: yes for Firebase, **no for SMS**. Deletion: in the app and through your web page.

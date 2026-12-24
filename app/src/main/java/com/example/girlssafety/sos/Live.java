@@ -4,7 +4,10 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.example.girlssafety.data.Fix;
+import com.example.girlssafety.data.LiveShare;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /** Current alert and session state, shared by the service and the screens in this process. */
@@ -33,6 +36,14 @@ public final class Live {
     public static Dispatch sessionDispatch;
     public static Fix sessionFix;
 
+    /** The live map links that are on now, or null. */
+    public static LiveShare alertMap;
+    public static LiveShare sessionMap;
+    /** The chosen live map could not be started, so texts are sent instead. */
+    public static boolean sessionMapFailed;
+    /** Contact ID and time of everyone who pressed "I have seen this". Says nothing about whether help is coming. */
+    public static Map<String, Long> seen = new HashMap<>();
+
     private static final CopyOnWriteArraySet<Runnable> LISTENERS = new CopyOnWriteArraySet<>();
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
 
@@ -51,6 +62,7 @@ public final class Live {
         allClear = null;
         situation = null;
         situationDispatch = null;
+        seen = new HashMap<>();
     }
 
     static void stopSending() {

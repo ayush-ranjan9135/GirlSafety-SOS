@@ -2,15 +2,20 @@ package com.example.girlssafety.sos;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.View;
 import android.widget.TextView;
 
 import com.example.girlssafety.AddNumbersActivity;
+import com.example.girlssafety.Contact;
+import com.example.girlssafety.LoginActivity;
 import com.example.girlssafety.R;
+import com.example.girlssafety.data.LiveShare;
 import com.example.girlssafety.data.Locator;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
@@ -24,15 +29,23 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
 
-import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** Sets up and shows a check-in timer or a location share. Only one can run at a time. */
 public class SessionActivity extends BaseActivity {
     private static final String EXTRA_TYPE = "type";
     private static final int[] DURATIONS = {15, 30, 60, 120, 240, 480};
     private static final int[] INTERVALS = {10, 15, 30};
+    /** The service keeps the phone awake for a little longer than this. */
+    private static final long MAX_MS = 12 * 60 * 60_000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refresh = this::refresh;
@@ -43,6 +56,12 @@ public class SessionActivity extends BaseActivity {
     private ChipGroup durations;
     private ChipGroup intervals;
     private MaterialSwitch inform;
+    private MaterialSwitch liveMap;
+    private ChipGroup people;
+    private Chip linkOnly;
+    private Chip untilChip;
+    /** Minutes since midnight chosen with "Until a time", or -1. */
+    private int until = -1;
 
     public static Intent intent(Context context, int type) {
         return new Intent(context, SessionActivity.class).putExtra(EXTRA_TYPE, type);
@@ -69,9 +88,24 @@ public class SessionActivity extends BaseActivity {
 
         durations = findViewById(R.id.durations);
         for (int minutes : DURATIONS) addChip(durations, minutes, minutes == 30);
+        untilChip = addChip(durations, 0, false);
+        untilChip.setText(R.string.until_choose);
+        untilChip.setOnClickListener(v -> chooseEnd());
         intervals = findViewById(R.id.intervals);
         for (int minutes : INTERVALS) addChip(intervals, minutes, minutes == 15);
+        linkOnly = addChip(intervals, 0, false);
+        linkOnly.setText(R.string.interval_link_only);
+        people = findViewById(R.id.people);
+        liveMap = findViewById(R.id.live_map);
+        liveMap.setChecked(LiveShare.isPossible() && store.liveMapWithSession());
+        liveMap.setOnClickListener(v -> {
+            if (!LiveShare.isPossible()) askForAccount();
+            else store.setLiveMapWithSession(liveMap.isChecked());
+        });
+        liveMap.setOnCheckedChangeListener((v, on) -> showIntervals());
         showIntervals();
+        findViewById(R.id.btn_share_link).setOnClickListener(v -> shareLink());
+        findViewById(R.id.btn_open_map).setOnClickListener(v -> openMap());
 
         MaterialButton start = findViewById(R.id.btn_start);
         start.setText(checkIn ? R.string.checkin_start : R.string.share_start);
@@ -82,13 +116,85 @@ public class SessionActivity extends BaseActivity {
         findViewById(R.id.btn_extend).setOnClickListener(v -> GuardService.extendSession(this));
     }
 
-    private void addChip(ChipGroup group, int minutes, boolean checked) {
+    private Chip addChip(ChipGroup group, int minutes, boolean checked) {
         Chip chip = (Chip) getLayoutInflater().inflate(R.layout.chip_choice, group, false);
         chip.setId(View.generateViewId());
         chip.setTag(minutes);
         chip.setText(duration(minutes));
         group.addView(chip);
         if (checked) group.check(chip.getId());
+        return chip;
+    }
+
+    /** Everyone is chosen until the user says otherwise. */
+    private void showPeople() {
+        List<Contact> contacts = store.contacts();
+        boolean choose = type == SafetySession.SHARE && contacts.size() > 1;
+        people.setVisibility(choose ? View.VISIBLE : View.GONE);
+        findViewById(R.id.people_label).setVisibility(choose ? View.VISIBLE : View.GONE);
+        Set<String> left = new HashSet<>();
+        for (int i = 0; i < people.getChildCount(); i++) {
+            Chip chip = (Chip) people.getChildAt(i);
+            if (!chip.isChecked()) left.add((String) chip.getTag());
+        }
+        people.removeAllViews();
+        for (Contact c : contacts) {
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.chip_choice, people, false);
+            chip.setId(View.generateViewId());
+            chip.setTag(c.getId());
+            chip.setText(c.getLabel());
+            chip.setChecked(!left.contains(c.getId()));
+            people.addView(chip);
+        }
+    }
+
+    private void chooseEnd() {
+        Calendar soon = Calendar.getInstance();
+        soon.add(Calendar.HOUR_OF_DAY, 1);
+        MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTimeFormat(DateFormat.is24HourFormat(this) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H)
+                .setHour(soon.get(Calendar.HOUR_OF_DAY)).setMinute(soon.get(Calendar.MINUTE))
+                .setTitleText(R.string.until_choose).build();
+        picker.addOnPositiveButtonClickListener(v -> {
+            until = picker.getHour() * 60 + picker.getMinute();
+            untilChip.setText(getString(R.string.until_time, java.text.DateFormat
+                    .getTimeInstance(java.text.DateFormat.SHORT).format(new Date(nextTime(until,
+                            System.currentTimeMillis())))));
+        });
+        picker.addOnDismissListener(d -> {
+            if (until < 0) ((Chip) durations.getChildAt(1)).setChecked(true);
+        });
+        picker.show(getSupportFragmentManager(), "until");
+    }
+
+    /** The next time a clock shows this, today or tomorrow. */
+    static long nextTime(int minuteOfDay, long now) {
+        Calendar end = Calendar.getInstance();
+        end.setTimeInMillis(now);
+        end.set(Calendar.HOUR_OF_DAY, minuteOfDay / 60);
+        end.set(Calendar.MINUTE, minuteOfDay % 60);
+        end.set(Calendar.SECOND, 0);
+        end.set(Calendar.MILLISECOND, 0);
+        if (end.getTimeInMillis() <= now) end.add(Calendar.DAY_OF_MONTH, 1);
+        return end.getTimeInMillis();
+    }
+
+    private void askForAccount() {
+        liveMap.setChecked(false);
+        new MaterialAlertDialogBuilder(this).setMessage(R.string.live_needs_account)
+                .setPositiveButton(R.string.sign_in, (d, w) -> startActivity(new Intent(this, LoginActivity.class)))
+                .setNegativeButton(R.string.not_now, null).show();
+    }
+
+    private void shareLink() {
+        if (Live.sessionMap == null) return;
+        open(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,
+                getString(R.string.live_share_text, Live.sessionMap.link(null))), null));
+    }
+
+    private void openMap() {
+        if (Live.sessionMap == null) return;
+        open(new Intent(Intent.ACTION_VIEW, Uri.parse(Live.sessionMap.link(null))));
     }
 
     private String duration(int minutes) {
@@ -109,6 +215,10 @@ public class SessionActivity extends BaseActivity {
         intervals.setVisibility(visibility);
         findViewById(R.id.interval_label).setVisibility(visibility);
         findViewById(R.id.sms_cost).setVisibility(visibility);
+        liveMap.setVisibility(visibility);
+        findViewById(R.id.live_map_text).setVisibility(visibility);
+        linkOnly.setVisibility(liveMap.isChecked() ? View.VISIBLE : View.GONE);
+        if (!liveMap.isChecked() && linkOnly.isChecked()) intervals.check(intervals.getChildAt(1).getId());
     }
 
     @Override
@@ -116,6 +226,7 @@ public class SessionActivity extends BaseActivity {
         super.onStart();
         Live.listen(refresh);
         GuardService.resumeIfNeeded(this, true);
+        showPeople();
         refresh();
         tick();
     }
@@ -128,7 +239,15 @@ public class SessionActivity extends BaseActivity {
     }
 
     private void start() {
-        if (store.contacts().isEmpty()) {
+        long now = System.currentTimeMillis();
+        long endsAt = untilChip.isChecked() && until >= 0 ? nextTime(until, now) : now + selected(durations) * 60_000L;
+        List<String> chosen = new ArrayList<>();
+        for (int id : people.getCheckedChipIds()) chosen.add((String) people.findViewById(id).getTag());
+        if (endsAt - now > MAX_MS) {
+            toast(R.string.until_too_long);
+        } else if (people.getVisibility() == View.VISIBLE && chosen.isEmpty()) {
+            toast(R.string.people_none);
+        } else if (store.contacts().isEmpty()) {
             new MaterialAlertDialogBuilder(this).setMessage(R.string.session_needs_contacts)
                     .setPositiveButton(R.string.add_contact,
                             (d, w) -> startActivity(new Intent(this, AddNumbersActivity.class)))
@@ -150,8 +269,10 @@ public class SessionActivity extends BaseActivity {
             TextInputEditText note = findViewById(R.id.note);
             session.note = type == SafetySession.CHECK_IN
                     ? String.valueOf(note.getText()).trim().replace('\n', ' ') : "";
-            session.startedAt = System.currentTimeMillis();
-            session.endsAt = session.startedAt + selected(durations) * 60_000L;
+            session.startedAt = now;
+            session.endsAt = endsAt;
+            if (chosen.size() < people.getChildCount()) session.people.addAll(chosen);
+            session.liveMap = informs() && liveMap.isChecked() && LiveShare.isPossible();
             session.contactsInformed = informs();
             session.intervalMinutes = informs() ? selected(intervals) : 0;
             GuardService.startSession(this, session);
@@ -185,17 +306,21 @@ public class SessionActivity extends BaseActivity {
         TextView texts = findViewById(R.id.text_status);
         Dispatch last = Live.sessionDispatch;
         texts.setVisibility(last == null ? View.GONE : View.VISIBLE);
+        boolean mapped = running && Live.sessionMap != null && Live.sessionMap.isReached();
+        findViewById(R.id.map_actions).setVisibility(mapped ? View.VISIBLE : View.GONE);
         if (last != null) {
             String line = getString(R.string.session_text_status, last.reachedNetwork(), last.recipients.size());
             if (running && Live.sessionFix != null) {
                 line += "\n" + getString(R.string.session_location_time,
-                        DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(Live.sessionFix.timeMs)));
+                        java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(new Date(Live.sessionFix.timeMs)));
             }
+            if (mapped) line += "\n" + getString(R.string.live_on);
+            if (running && Live.sessionMapFailed) line += "\n" + getString(R.string.live_failed);
             texts.setText(line);
         }
         if (!running) return;
-        ((SkyView) findViewById(R.id.sky)).setLights(store.contacts().size());
-        String end = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(session.endsAt));
+        ((SkyView) findViewById(R.id.sky)).setLights(session.chosenFrom(store.contacts()).size());
+        String end = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(new Date(session.endsAt));
         ((TextView) findViewById(R.id.running_text)).setText(getString(
                 type == SafetySession.CHECK_IN ? R.string.checkin_running : R.string.share_running, end));
         TextView note = findViewById(R.id.running_note);

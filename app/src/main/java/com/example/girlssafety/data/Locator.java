@@ -93,6 +93,61 @@ public final class Locator {
         }
     }
 
+    /**
+     * Keeps reporting positions until the returned task is run. For live maps.
+     *
+     * @param intervalMs the wished time between two readings; the longer, the less battery it takes
+     */
+    @SuppressLint("MissingPermission")
+    public static Runnable follow(Context context, long intervalMs, Consumer<Fix> callback) {
+        if (!hasPermission(context)) return () -> { };
+        Handler handler = new Handler(Looper.getMainLooper());
+        LocationManager manager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        boolean[] state = {false, false}; // stopped, platform provider in use
+        LocationListenerCompat platform = location -> {
+            if (!state[0]) callback.accept(Fix.of(location));
+        };
+        Runnable usePlatform = () -> {
+            if (state[0] || state[1]) return;
+            state[1] = true;
+            LocationRequestCompat request = new LocationRequestCompat.Builder(intervalMs)
+                    .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build();
+            try {
+                for (String provider : manager.getProviders(true)) {
+                    if (LocationManager.PASSIVE_PROVIDER.equals(provider)) continue;
+                    LocationManagerCompat.requestLocationUpdates(manager, provider, request, platform,
+                            Looper.getMainLooper());
+                }
+            } catch (RuntimeException ignored) {
+                // Permission withdrawn. The map then shows how old the last position is.
+            }
+        };
+        LocationCallback fused = new LocationCallback() {
+            @Override
+            public void onLocationResult(@NonNull LocationResult result) {
+                handler.removeCallbacks(usePlatform);
+                Location location = result.getLastLocation();
+                if (!state[0] && location != null) callback.accept(Fix.of(location));
+            }
+        };
+        FusedLocationProviderClient[] client = {null};
+        // Play services can hang without answering.
+        handler.postDelayed(usePlatform, intervalMs * 2);
+        try {
+            client[0] = LocationServices.getFusedLocationProviderClient(context);
+            client[0].requestLocationUpdates(new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
+                            .build(), fused, Looper.getMainLooper()).addOnFailureListener(e -> usePlatform.run());
+        } catch (RuntimeException e) {
+            usePlatform.run();
+        }
+        return () -> {
+            state[0] = true;
+            handler.removeCallbacks(usePlatform);
+            manager.removeUpdates(platform);
+            if (client[0] != null) client[0].removeLocationUpdates(fused);
+        };
+    }
+
     @SuppressLint("MissingPermission")
     private static void fromPlatform(Context context, LocationManager manager, Search search) {
         if (search.finished || search.platformAsked) return;

@@ -41,6 +41,11 @@ public final class AlertMessages {
         return text.append("\nSent automatically by Girls Safety.").toString();
     }
 
+    /** @param link the live map of this person, or null when there is none */
+    public static String withMap(String text, String link) {
+        return link == null ? text : text + "\nLive map: " + link;
+    }
+
     private static String greeting(String to) {
         return to == null || to.trim().isEmpty() ? "Hello," : "Hello " + to.trim() + ",";
     }

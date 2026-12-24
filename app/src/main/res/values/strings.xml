@@ -309,7 +309,7 @@
     <string name="privacy_sent">Sent to your contacts</string>
     <string name="privacy_sent_text">Your name and location go out by SMS when you start an SOS, share your location or miss a check-in. Medical details are added to an SOS only if you turn that on. SMS is not encrypted, and texts stay on your contacts\' phones.</string>
     <string name="privacy_account">If you create an account</string>
-    <string name="privacy_account_text">Your email, contacts, name, medical details, settings and SOS history (time and result, never the place) are stored with Google Firebase. Only your account can read them. Your location is never uploaded. Signing out removes them from the phone; deleting your account removes them online.</string>
+    <string name="privacy_account_text">Your email, contacts, name, medical details, settings and SOS history (time and result, never the place) are stored with Google Firebase. Only your account can read them. Your location is uploaded only while a live map link is on: encrypted, the latest position only, and deleted when you stop. People who open the map get its pictures from OpenStreetMap, which can tell roughly which area they are looking at. Signing out removes them from the phone; deleting your account removes them online.</string>
     <string name="privacy_never">What the app never does</string>
     <string name="privacy_never_text">It does not record audio or video, track you in the background, show ads or sell data. It uses your location only while an SOS, timer, share or nearby search is running, or when you ask where you are.</string>
     <string name="privacy_limits">What it cannot promise</string>
@@ -436,4 +436,22 @@
     <string name="sign_out_unsaved_title">Some changes are not saved yet</string>
     <string name="sign_out_unsaved_text">Your latest changes could not reach your account. If you sign out now, they are lost. Connect to the internet and try again.</string>
     <string name="sign_out_anyway">Sign out anyway</string>
+    <string name="people_label">Share with</string>
+    <string name="people_none">Choose at least one person.</string>
+    <string name="until_choose">Until a time…</string>
+    <string name="until_too_long">Choose a time within the next 12 hours.</string>
+    <string name="interval_link_only">Live map only</string>
+    <string name="live_map">Add a live map link</string>
+    <string name="live_map_text">Opens in any browser and moves with you. Needs internet on both phones. Anyone who has the link can see where you are until you stop.</string>
+    <string name="live_needs_account">A live map needs an account, so that only you can change or end it. Location texts work without one.</string>
+    <string name="live_share">Share the link another way</string>
+    <string name="live_open">See what they see</string>
+    <string name="live_share_text">Follow my live location in Girls Safety: %1$s</string>
+    <string name="live_on">The live map is on.</string>
+    <string name="live_waiting">The live map is waiting for internet. Texts go out without it.</string>
+    <string name="live_failed">The live map could not be started, so your location goes out by text instead.</string>
+    <string name="status_seen">Pressed “I have seen this” at %1$s</string>
+    <string name="history_seen">Seen by %1$d</string>
+    <string name="live_sos">Live map with SOS</string>
+    <string name="live_sos_text">Adds a link that shows where you are as you move. Needs an account and internet. The SOS never waits for it.</string>
 </resources>

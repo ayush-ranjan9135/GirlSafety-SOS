@@ -65,6 +65,20 @@
                     app:selectionRequired="true"
                     app:singleSelection="true" />
 
+                <TextView
+                    android:id="@+id/people_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/people_label"
+                    android:textAppearance="@style/Text.Label" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/people"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" />
+
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/inform"
                     android:layout_width="match_parent"
@@ -73,6 +87,22 @@
                     android:minHeight="56dp"
                     android:text="@string/checkin_inform"
                     android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/live_map"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:minHeight="56dp"
+                    android:text="@string/live_map"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+
+                <TextView
+                    android:id="@+id/live_map_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/live_map_text"
+                    android:textAppearance="@style/Text.Support" />
 
                 <TextView
                     android:id="@+id/interval_label"
@@ -187,6 +217,30 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="@string/add_15" />
+
+                <LinearLayout
+                    android:id="@+id/map_actions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_share_link"
+                        style="@style/Button.Large.Tonal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/live_share" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_open_map"
+                        style="@style/Button.Large.Tonal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/live_open" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView

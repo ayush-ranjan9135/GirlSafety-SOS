@@ -1,0 +1,16 @@
+# Permissions
+
+The live map added none.
+
+| Permission | Why | If refused |
+|---|---|---|
+| SEND_SMS | Alerts, shares, test texts | Alert opens in the messages app, filled in |
+| ACCESS_FINE / COARSE_LOCATION | Position in alerts and on the live map | Alerts go out without a place; timers cannot start |
+| POST_NOTIFICATIONS | Running SOS, "Are you safe?" | SOS still works |
+| FOREGROUND_SERVICE, _LOCATION | Keeps SOS, timer, share and live map running | Granted by Android |
+| INTERNET, ACCESS_NETWORK_STATE | Account, live map | Granted by Android |
+| WAKE_LOCK, VIBRATE, RECEIVE_BOOT_COMPLETED | Timers, countdown, reminder after a restart | Granted by Android |
+| READ_PHONE_STATE | Android 8.0 only, needed there to send SMS | |
+| Accessibility service (optional) | Counts Volume Up presses in other apps | Volume keys work only inside the app |
+
+Not requested: background location, contacts, calls, reading SMS, microphone, camera, storage.

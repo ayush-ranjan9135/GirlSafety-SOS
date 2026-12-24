@@ -27,8 +27,16 @@ copies remain on your phone and on your contacts' phones.
 
 Only if you create an account. We store your email address, your trusted contacts (name, phone number, relationship), your
 name, your medical details if you filled them in, your settings and your SOS history (time and result, never the place) in
-Google Firebase (Authentication and Cloud Firestore). The app lets only your account read them. We never upload your
-location. Signing out removes this data from the phone and keeps the online copy.
+Google Firebase (Authentication and Cloud Firestore). The app lets only your account read them. Your
+location is uploaded only while a live map link is on (see below). Signing out removes this data from the phone and keeps the online copy.
+
+## Live map links
+
+If you turn on a live map link, your latest position, your name and your battery level are encrypted on your phone and stored in
+Cloud Firestore. The key is only in the link, so the database holds data that it cannot read. Anyone who has the link can see where
+you are. Only the latest position is kept. It is deleted when you stop, and the link stops working at the end time even if your
+phone is off. People who press "I have seen this" leave only the time they pressed it. The map pictures come from OpenStreetMap,
+whose servers see the viewer's IP address and roughly which area is shown.
 
 ## Location
 
@@ -42,7 +50,7 @@ Up. It does not store or share key presses, and it cannot read your screen.
 
 ## Other companies
 
-Google Firebase stores account data. Google Play services provides location. Your maps, phone and messaging apps open
+Google Firebase stores account data and hosts the live map page. OpenStreetMap supplies its map pictures. Google Play services provides location. Your maps, phone and messaging apps open
 when you choose them and follow their own policies. The app has no ads, no analytics and no data sales.
 
 ## Deleting your data

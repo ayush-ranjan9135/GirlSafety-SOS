@@ -18,6 +18,8 @@ public final class SosHistory {
         /** Contacts whose text reached the mobile network. */
         public int reached;
         public int total;
+        /** Contacts who pressed "I have seen this" on the live map. */
+        public int seen;
     }
 
     private SosHistory() {
@@ -36,6 +38,7 @@ public final class SosHistory {
                 e.cancelled = o.optBoolean("cancelled");
                 e.reached = o.optInt("reached");
                 e.total = o.optInt("total");
+                e.seen = o.optInt("seen");
                 out.add(e);
             }
         } catch (JSONException e) {
@@ -49,7 +52,8 @@ public final class SosHistory {
         try {
             for (Entry e : entries.subList(0, Math.min(MAX, entries.size()))) {
                 array.put(new JSONObject().put("time", e.time).put("source", e.source).put("cancelled", e.cancelled)
-                        .put("reached", e.reached).put("total", e.total));
+                        .put("reached", e.reached).put("total", e.total)
+                        .put("seen", e.seen));
             }
         } catch (JSONException e) {
             throw new IllegalStateException(e);
