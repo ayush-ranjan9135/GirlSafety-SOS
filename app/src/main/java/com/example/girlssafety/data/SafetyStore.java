@@ -5,9 +5,13 @@ import android.content.SharedPreferences;
 
 import com.example.girlssafety.Contact;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Everything the app needs in an emergency, kept in app-private storage on the phone.
@@ -23,10 +27,16 @@ public final class SafetyStore {
     /** Time of the entry that describes the running SOS. */
     private static final String HISTORY_ENTRY = "history_entry";
 
+    /** Only on this phone, never in the account: a permission, a private phrase and files that exist here. */
+    private static final String[] PHONE_ONLY = {"voice_sos", "voice_phrase", "fake_ringtone", "fake_full",
+            "evidence_ok"};
+
     private final SharedPreferences prefs;
+    private final File fakePicture;
 
     public SafetyStore(Context context) {
         prefs = context.getApplicationContext().getSharedPreferences("safety", Context.MODE_PRIVATE);
+        fakePicture = new File(context.getApplicationContext().getFilesDir(), "caller.jpg");
     }
 
     // Contacts
@@ -106,7 +116,10 @@ public final class SafetyStore {
     public void clearAccount() {
         SharedPreferences.Editor edit = prefs.edit();
         for (String key : AccountData.SETTINGS.keySet()) edit.remove(key);
-        edit.remove(CONTACTS).remove("history").remove(HISTORY_ENTRY).commit();
+        for (String key : PHONE_ONLY) edit.remove(key);
+        fakePicture.delete();
+        edit.remove(CONTACTS).remove("history").remove(HISTORY_ENTRY).remove("live_to_delete").remove(LiveShare.ALERT)
+                .remove(LiveShare.SESSION).commit();
         detachAccount();
     }
 
@@ -146,6 +159,77 @@ public final class SafetyStore {
         prefs.edit().putBoolean("sos_sent", true).commit();
     }
 
+    // Live map links; see LiveShare.
+
+    String liveShare(String slot) {
+        return prefs.getString(slot, null);
+    }
+
+    void saveLiveShare(String slot, String json) {
+        prefs.edit().putString(slot, json).commit();
+    }
+
+    /** Forgets the link's secret and notes that its document still has to be deleted. */
+    void endLiveShare(String slot, String documentId) {
+        Set<String> waiting = liveSharesToDelete();
+        waiting.add(documentId);
+        prefs.edit().remove(slot).putStringSet("live_to_delete", waiting).commit();
+    }
+
+    public Set<String> liveSharesToDelete() {
+        return new HashSet<>(prefs.getStringSet("live_to_delete", new HashSet<>()));
+    }
+
+    void liveShareDeleted(String documentId) {
+        Set<String> waiting = liveSharesToDelete();
+        if (waiting.remove(documentId)) prefs.edit().putStringSet("live_to_delete", waiting).commit();
+    }
+
+    /** Off until the user turns it on: it needs internet and uploads the position. */
+    public boolean liveMapWithSos() {
+        return prefs.getBoolean("live_sos", false);
+    }
+
+    public void setLiveMapWithSos(boolean on) {
+        prefs.edit().putBoolean("live_sos", on).apply();
+    }
+
+    /** The last choice for a location share or timer. */
+    public boolean liveMapWithSession() {
+        return prefs.getBoolean("live_link", true);
+    }
+
+    public void setLiveMapWithSession(boolean on) {
+        prefs.edit().putBoolean("live_link", on).apply();
+    }
+
+    // The last choices for a check-in timer or journey
+
+    private static String key(int type, String name) {
+        return (type == SafetySession.JOURNEY ? "journey_" : "timer_") + name;
+    }
+
+    public int graceMinutes(int type) {
+        return prefs.getInt(key(type, "grace"), type == SafetySession.JOURNEY ? 5 : 1);
+    }
+
+    /** Being late is usually no emergency, so a journey does not raise an SOS unless the user wants it to. */
+    public boolean sosIfMissed(int type) {
+        return prefs.getBoolean(key(type, "sos"), type != SafetySession.JOURNEY);
+    }
+
+    public int journeyCheckMinutes() {
+        return prefs.getInt("journey_checks", 0);
+    }
+
+    public void saveSessionChoices(SafetySession session) {
+        SharedPreferences.Editor edit = prefs.edit()
+                .putInt(key(session.type, "grace"), (int) (session.graceMs / 60_000L))
+                .putBoolean(key(session.type, "sos"), session.sosIfMissed);
+        if (session.type == SafetySession.JOURNEY) edit.putInt("journey_checks", session.checkMinutes);
+        edit.apply();
+    }
+
     // SOS history
 
     public List<SosHistory.Entry> history() {
@@ -164,14 +248,15 @@ public final class SafetyStore {
                 .putLong(HISTORY_ENTRY, cancelled ? 0 : entry.time).apply();
     }
 
-    public void updateLatestHistory(int reached, int total) {
+    public void updateLatestHistory(int reached, int total, int seen) {
         List<SosHistory.Entry> entries = history();
         long current = prefs.getLong(HISTORY_ENTRY, 0);
         for (SosHistory.Entry e : entries) {
             // Not simply the first one: the list can hold an SOS from the account's other phone.
-            if (e.time != current || e.reached == reached && e.total == total) continue;
+            if (e.time != current || e.reached == reached && e.total == total && e.seen == seen) continue;
             e.reached = reached;
             e.total = total;
+            e.seen = seen;
             prefs.edit().putString("history", SosHistory.toJson(entries)).apply();
         }
     }
@@ -204,13 +289,50 @@ public final class SafetyStore {
                 .putString("medical", medical.trim()).putBoolean("share_medical", share).apply();
     }
 
-    /** Medical line for the alert, or an empty string without consent. */
-    public String medicalForAlert() {
-        if (!shareMedical()) return "";
-        String blood = bloodGroup();
-        String notes = medicalNotes();
-        if (blood.isEmpty()) return notes;
-        return notes.isEmpty() ? "Blood group " + blood : "Blood group " + blood + ", " + notes;
+    public String allergies() {
+        return prefs.getString("allergies", "");
+    }
+
+    /** What helpers should know or do, in the user's words. */
+    public String instructions() {
+        return prefs.getString("instructions", "");
+    }
+
+    /** IDs of the contacts who may get the medical details. Empty means everyone on the list. */
+    public Set<String> medicalPeople() {
+        Set<String> ids = new HashSet<>();
+        for (String id : prefs.getString("medical_people", "").split(",")) if (!id.isEmpty()) ids.add(id);
+        return ids;
+    }
+
+    public void saveMedical(String allergies, String instructions, Set<String> people) {
+        prefs.edit().putString("allergies", allergies.trim()).putString("instructions", instructions.trim())
+                .putString("medical_people", String.join(",", new TreeSet<>(people))).apply();
+    }
+
+    /**
+     * Medical line for one person's alert. Empty without consent, or when this person was not chosen.
+     *
+     * @param person null for a text that is not meant for anybody in particular
+     */
+    public String medicalForAlert(Contact person) {
+        Set<String> chosen = medicalPeople();
+        if (!shareMedical() || !chosen.isEmpty() && (person == null || !chosen.contains(person.getId()))) return "";
+        List<String> parts = new ArrayList<>();
+        if (!bloodGroup().isEmpty()) parts.add("Blood group " + bloodGroup());
+        if (!allergies().isEmpty()) parts.add("Allergies: " + allergies());
+        if (!medicalNotes().isEmpty()) parts.add(medicalNotes());
+        if (!instructions().isEmpty()) parts.add("Please note: " + instructions());
+        return String.join(", ", parts);
+    }
+
+    /** Whether the user has read what recording sound means. */
+    public boolean evidenceAgreed() {
+        return prefs.getBoolean("evidence_ok", false);
+    }
+
+    public void setEvidenceAgreed() {
+        prefs.edit().putBoolean("evidence_ok", true).apply();
     }
 
     // Preferences
@@ -300,6 +422,56 @@ public final class SafetyStore {
         prefs.edit().putString("fake_caller", name).apply();
     }
 
+    /** The caller's picture; the file exists only when one was chosen. */
+    public File fakePicture() {
+        return fakePicture;
+    }
+
+    /** Address of the chosen ringtone, or empty for the phone's own. */
+    public String fakeRingtone() {
+        return prefs.getString("fake_ringtone", "");
+    }
+
+    public void setFakeRingtone(String uri) {
+        prefs.edit().putString("fake_ringtone", uri).apply();
+    }
+
+    /** Whether the picture fills the call screen instead of a circle above the name. */
+    public boolean fakeFullPicture() {
+        return prefs.getBoolean("fake_full", false);
+    }
+
+    public void setFakeFullPicture(boolean on) {
+        prefs.edit().putBoolean("fake_full", on).apply();
+    }
+
+    /** Off until the user turns it on. */
+    public boolean voiceSos() {
+        return prefs.getBoolean("voice_sos", false);
+    }
+
+    public void setVoiceSos(boolean on) {
+        prefs.edit().putBoolean("voice_sos", on).apply();
+    }
+
+    /** The user's own phrase, or empty for the standard one. */
+    public String voicePhrase() {
+        return prefs.getString("voice_phrase", "");
+    }
+
+    public void setVoicePhrase(String phrase) {
+        prefs.edit().putString("voice_phrase", phrase).apply();
+    }
+
+    /** Battery percentage at which the people of a journey, timer or share are told; 0 never tells them. */
+    public int batteryTextPercent() {
+        return prefs.getInt("battery_text", 0);
+    }
+
+    public void setBatteryTextPercent(int percent) {
+        prefs.edit().putInt("battery_text", percent).apply();
+    }
+
     public boolean onboarded() {
         return prefs.getBoolean("onboarded", false);
     }
@@ -317,6 +489,7 @@ public final class SafetyStore {
     }
 
     public void clearAll() {
+        fakePicture.delete();
         prefs.edit().clear().commit();
     }
 }

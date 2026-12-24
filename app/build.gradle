@@ -18,8 +18,8 @@ android {
         applicationId "com.example.girlssafety"
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName "2.1"
+        versionCode 4
+        versionName "3.0"
         manifestPlaceholders = [cleartext: "false"]
         buildConfigField "String", "FIREBASE_EMULATOR", "\"\""
 
@@ -121,6 +121,10 @@ dependencies {
     implementation platform(libs.firebase.bom)
     implementation libs.firebase.auth
     implementation libs.firebase.firestore
+    constraints {
+        // Firestore asks for an older version with a known weakness (GHSA-xxph-c9ww-hj94).
+        implementation libs.guava
+    }
     
     // Google Play Services
     implementation libs.play.services.location

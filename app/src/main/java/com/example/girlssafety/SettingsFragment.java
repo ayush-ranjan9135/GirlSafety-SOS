@@ -16,9 +16,15 @@ import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.girlssafety.data.AccountSync;
+import com.example.girlssafety.data.Evidence;
+import com.example.girlssafety.data.LiveShare;
 import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.sos.AlertMessages;
+import com.example.girlssafety.sos.GuardService;
 import com.example.girlssafety.sos.Live;
+import com.example.girlssafety.sos.SosWidget;
+import com.example.girlssafety.tools.RecorderService;
+import com.example.girlssafety.tools.VoiceActivity;
 import com.example.girlssafety.ui.BaseActivity;
 import com.example.girlssafety.ui.Motion;
 import com.example.girlssafety.ui.Rows;
@@ -37,8 +43,10 @@ import java.util.function.IntConsumer;
 public class SettingsFragment extends Fragment {
     private static final int[] COUNTDOWNS = {0, 3, 5, 10};
     private static final int[] UPDATES = {0, 5, 10, 15};
+    private static final int[] BATTERY = {0, 10, 15, 20, 30};
     private static final long SIGN_OUT_LIMIT_MS = 10_000;
-    private static final String[] LANGUAGES = {"", "en", "hi"};
+    private static final long LINKS_LIMIT_MS = 4_000;
+    private static final String[] LANGUAGES = {"", "en", "hi", "hi-Latn"};
 
     private SafetyStore store;
     private ViewGroup list;
@@ -90,10 +98,22 @@ public class SettingsFragment extends Fragment {
         Rows.add(card, R.drawable.ic_location, getString(R.string.updates_setting), updates(store.sosUpdateMinutes()),
                 v -> choose(R.string.updates_setting, UPDATES, store.sosUpdateMinutes(), this::updates,
                         store::setSosUpdateMinutes));
+        Rows.addSwitch(card, R.drawable.ic_map, R.string.live_sos, R.string.live_sos_text,
+                store.liveMapWithSos(), store::setLiveMapWithSos);
         Rows.addSwitch(card, R.drawable.ic_volume, R.string.siren_setting, R.string.siren_setting_text,
                 store.sirenWithSos(), store::setSirenWithSos);
         Rows.addSwitch(card, R.drawable.ic_shield, R.string.volume_in_app, R.string.volume_in_app_text,
                 store.volumeKeysInApp(), store::setVolumeKeysInApp);
+        Rows.add(card, R.drawable.ic_mic, R.string.voice_title, R.string.voice_row, v -> go(VoiceActivity.class));
+        Rows.add(card, R.drawable.ic_battery, getString(R.string.battery_setting), battery(store.batteryTextPercent()),
+                v -> choose(R.string.battery_setting, BATTERY, store.batteryTextPercent(), this::battery,
+                        percent -> {
+                            store.setBatteryTextPercent(percent);
+                            GuardService.updateBattery();
+                        }));
+        Rows.add(card, R.drawable.ic_grid, R.string.widget_title, R.string.widget_text, v -> {
+            if (!SosWidget.offer(host)) host.toast(R.string.widget_by_hand);
+        });
         Rows.add(card, R.drawable.ic_history, R.string.history_title, R.string.history_row, v -> go(HistoryActivity.class));
 
         Rows.header(list, R.string.settings_app);
@@ -176,6 +196,10 @@ public class SettingsFragment extends Fragment {
         return minutes == 0 ? getString(R.string.updates_none) : getString(R.string.updates_every, minutes);
     }
 
+    private String battery(int percent) {
+        return percent == 0 ? getString(R.string.battery_never) : getString(R.string.battery_at, percent);
+    }
+
     private void editText(int title, int help, String current, Consumer<String> save) {
         TextInputLayout layout = (TextInputLayout) getLayoutInflater().inflate(R.layout.dialog_message, null);
         TextInputEditText field = layout.findViewById(R.id.message);
@@ -210,6 +234,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private String languageName(String tag) {
+        if (tag.startsWith("hi-Latn")) return "Hinglish";
         if (tag.startsWith("hi")) return "हिन्दी";
         if (tag.startsWith("en")) return "English";
         return getString(R.string.language_system);
@@ -262,7 +287,13 @@ public class SettingsFragment extends Fragment {
         });
     }
 
+    /** Links that ended without internet can only be deleted by this account. They also end at their set time. */
     private void signOut() {
+        LiveShare.flush(host, LINKS_LIMIT_MS, ended -> finishSignOut());
+    }
+
+    private void finishSignOut() {
+        RecorderService.stop(host);
         AccountSync.signOut(host);
         Live.dismissEnded();
         host.startActivities(new Intent[]{
@@ -278,8 +309,14 @@ public class SettingsFragment extends Fragment {
     }
 
     private void eraseAndRestart() {
-        AccountSync.signOut(host);
         com.example.girlssafety.sos.GuardService.abandon(host);
+        LiveShare.flush(host, LINKS_LIMIT_MS, ended -> finishErase());
+    }
+
+    private void finishErase() {
+        RecorderService.stop(host);
+        Evidence.deleteAll(host);
+        AccountSync.signOut(host);
         store.clearAll();
         AppCompatDelegate.setDefaultNightMode(store.theme());
         startActivity(new Intent(host, OnboardingActivity.class)
@@ -305,7 +342,11 @@ public class SettingsFragment extends Fragment {
             }
             confirm.setEnabled(false);
             user.reauthenticate(EmailAuthProvider.getCredential(user.getEmail(), value))
-                    .onSuccessTask(done -> AccountSync.deleteCloudCopy())
+                    .onSuccessTask(done -> {
+                        LiveShare.close(host, LiveShare.ALERT);
+                        LiveShare.close(host, LiveShare.SESSION);
+                        return AccountSync.deleteCloudCopy();
+                    })
                     .onSuccessTask(done -> user.delete())
                     .addOnCompleteListener(host, task -> {
                         confirm.setEnabled(true);

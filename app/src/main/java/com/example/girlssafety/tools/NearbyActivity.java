@@ -7,10 +7,12 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import com.example.girlssafety.R;
+import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.ui.BaseActivity;
 import com.example.girlssafety.ui.LocationCard;
 import com.example.girlssafety.ui.PermissionRequester;
 import com.example.girlssafety.ui.Rows;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /** Finds help close by through the phone's maps app, which has current places and directions. */
 public class NearbyActivity extends BaseActivity {
@@ -26,6 +28,7 @@ public class NearbyActivity extends BaseActivity {
         View card = getLayoutInflater().inflate(R.layout.card_location, list, false);
         list.addView(card);
         location = new LocationCard(this, new PermissionRequester(this), card);
+        Rows.add(Rows.card(list), R.drawable.ic_grid, R.string.places_title, R.string.places_row, v -> openList());
         ViewGroup places = Rows.card(list);
         place(places, R.drawable.ic_shield, R.string.place_police, "police station");
         place(places, R.drawable.ic_hospital, R.string.place_hospital, "hospital");
@@ -34,6 +37,22 @@ public class NearbyActivity extends BaseActivity {
         place(places, R.drawable.ic_people, R.string.place_support, "women support centre");
         Rows.text(list, getString(R.string.nearby_note));
         location.locate();
+    }
+
+    /** The list asks an outside service, so the user hears that before the first time. */
+    private void openList() {
+        SafetyStore store = new SafetyStore(this);
+        Intent screen = new Intent(this, PlacesActivity.class);
+        if (store.flag("places_ok")) {
+            startActivity(screen);
+            return;
+        }
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.places_title).setMessage(R.string.places_consent)
+                .setPositiveButton(R.string.allow_and_continue, (d, w) -> {
+                    store.setFlag("places_ok", true);
+                    startActivity(screen);
+                })
+                .setNegativeButton(R.string.not_now, null).show();
     }
 
     @Override

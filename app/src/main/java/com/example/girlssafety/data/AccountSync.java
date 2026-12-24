@@ -58,7 +58,7 @@ public final class AccountSync {
     }
 
     /** Memory only: Firestore's own disk cache would outlive a sign-out. SafetyStore is the offline copy. */
-    private static FirebaseFirestore database() {
+    static FirebaseFirestore database() {
         FirebaseFirestore database = FirebaseFirestore.getInstance();
         if (database == configured) return database;
         FirebaseFirestoreSettings.Builder settings = new FirebaseFirestoreSettings.Builder()
@@ -100,7 +100,7 @@ public final class AccountSync {
         Context app = context.getApplicationContext();
         SafetyStore store = new SafetyStore(app);
         String uid = user.getUid();
-        claim(store, uid);
+        claim(context, store, uid);
         AccountData base = store.accountBase();
         AccountData local = store.accountData();
         DocumentReference document = document(uid);
@@ -150,8 +150,9 @@ public final class AccountSync {
     }
 
     /** Data left by another account is removed before anything of this account is loaded. */
-    static void claim(SafetyStore store, String uid) {
+    static void claim(Context context, SafetyStore store, String uid) {
         String owner = store.ownerUid();
+        if (owner == null) Evidence.changeOwner(context, null, uid);
         if (owner != null && !owner.equals(uid)) store.clearAccount();
         store.setOwnerUid(uid);
     }
@@ -165,7 +166,7 @@ public final class AccountSync {
     /** Right after signing in: loads the account, but never keeps the user waiting longer than the limit. */
     public static void restore(Context context, long limitMs, Consumer<Boolean> done) {
         FirebaseUser user = user();
-        if (user != null) claim(new SafetyStore(context), user.getUid());
+        if (user != null) claim(context, new SafetyStore(context), user.getUid());
         withLimit(context, limitMs, done);
     }
 
@@ -200,7 +201,9 @@ public final class AccountSync {
     public static void detach(Context context) {
         FirebaseAuth.getInstance().signOut();
         stop(context);
-        new SafetyStore(context).detachAccount();
+        SafetyStore store = new SafetyStore(context);
+        Evidence.changeOwner(context, store.ownerUid(), null);
+        store.detachAccount();
         clearOfflineCopy();
     }
 

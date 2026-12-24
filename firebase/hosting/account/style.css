@@ -20,12 +20,13 @@ section { background: var(--card); border-radius: 24px; padding: 28px 24px; }
 h1 { margin: 0 0 8px; font: 600 26px/1.25 Poppins, sans-serif; outline: none; }
 p { margin: 0; color: var(--support); overflow-wrap: anywhere; }
 label { display: block; margin: 20px 0 6px; font: 500 15px Poppins, sans-serif; }
-input[type=password], input[type=text] {
+input[type=password], input[type=text], input[type=email] {
   width: 100%; height: 56px; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px;
   background: transparent; color: var(--text); font: inherit;
 }
 input:focus-visible, button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .hint { margin-top: 6px; font-size: 14px; }
+form + .hint { margin-top: 16px; }
 .show { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 8px 0 0; font: inherit; }
 .show input { width: 20px; height: 20px; accent-color: var(--primary); }
 .error { color: var(--error); }

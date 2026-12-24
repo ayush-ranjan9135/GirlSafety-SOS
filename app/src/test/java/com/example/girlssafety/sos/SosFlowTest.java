@@ -13,6 +13,7 @@ import android.app.AlarmManager;
 import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.location.Location;
@@ -24,6 +25,7 @@ import android.view.KeyEvent;
 import com.example.girlssafety.Contact;
 import com.example.girlssafety.FakeFirebase;
 import com.example.girlssafety.SafetyAccessibilityService;
+import com.example.girlssafety.data.LiveShare;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
 
@@ -36,7 +38,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.android.controller.ServiceController;
+import org.robolectric.shadows.ShadowBroadcastPendingResult;
 import org.robolectric.shadows.ShadowSubscriptionManager;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -64,6 +69,8 @@ public class SosFlowTest {
         ShadowSubscriptionManager.setDefaultSmsSubscriptionId(1);
         Live.resetAlert();
         Live.sessionDispatch = null;
+        Live.alertMap = null;
+        Live.sessionMap = null;
     }
 
     @After
@@ -380,6 +387,231 @@ public class SosFlowTest {
         assertNull(Live.alert);
     }
 
+    private SafetySession journey(long minutes) {
+        SafetySession session = session(SafetySession.JOURNEY, minutes);
+        session.from = "Office";
+        session.to = "Home";
+        session.graceMs = 5 * 60_000L;
+        session.sosIfMissed = false;
+        store.saveSession(session);
+        return session;
+    }
+
+    /** Robolectric's wall clock stands still, so move the session into the past instead. */
+    private void age(long seconds) {
+        SafetySession session = store.session();
+        session.endsAt -= seconds * 1000;
+        if (session.nextCheckAt != 0) session.nextCheckAt -= seconds * 1000;
+        if (session.missedAt != 0) session.missedAt -= seconds * 1000;
+        if (session.pausedUntil != 0) session.pausedUntil -= seconds * 1000;
+        store.saveSession(session);
+    }
+
+    private static String told(int person) {
+        return Live.sessionDispatch.recipients.get(person).text;
+    }
+
+    /** Starts a journey that nobody confirms, up to the text to the contacts. */
+    private void missJourney() {
+        journey(1);
+        send(GuardService.ACTION_SESSION_START);
+        age(61);
+        pass(61);
+        assertNull("the user has time to answer first", Live.sessionDispatch);
+        assertNotNull(shadowOf(app.getSystemService(NotificationManager.class)).getNotification(Notifications.PROMPT_ID));
+        age(300);
+        pass(300);
+        pass(9);
+    }
+
+    @Test
+    public void anUnconfirmedArrivalIsTextedOnceAndIsNoSos() {
+        missJourney();
+        assertEquals(Live.Phase.IDLE, Live.phase);
+        assertNull(Live.alert);
+        assertEquals(0, store.history().size());
+        assertEquals(2, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("Hello Maa,"));
+        assertTrue(told(0), told(0).contains("Priya has not confirmed arriving at Home"));
+        Dispatch first = Live.sessionDispatch;
+        send(GuardService.ACTION_RESUME);
+        pass(60);
+        assertSame(first, Live.sessionDispatch);
+        send(GuardService.ACTION_SESSION_STOP);
+        assertTrue(told(0), told(0).contains("Priya has arrived safely at Home."));
+        assertNull(store.session());
+    }
+
+    @Test
+    public void moreTimeAfterAMissedArrivalStartsOver() {
+        missJourney();
+        send(GuardService.ACTION_SESSION_EXTEND);
+        assertTrue(told(0), told(0).contains("New arrival time"));
+        assertEquals(0, store.session().missedAt);
+        Live.sessionDispatch = null;
+        age(15 * 60 + 301);
+        pass(15 * 60 + 301);
+        pass(9);
+        assertTrue(told(0), told(0).contains("has not confirmed arriving"));
+    }
+
+    @Test
+    public void afterThreeHoursWithoutAnAnswerFollowingEnds() {
+        missJourney();
+        age(3 * 3600);
+        pass(3 * 3600);
+        assertNull(store.session());
+        assertTrue(told(0), told(0).contains("has still not confirmed arriving at Home"));
+    }
+
+    @Test
+    public void anUnansweredQuestionOnTheWayIsTold() {
+        SafetySession session = journey(60);
+        session.checkMinutes = 10;
+        session.planCheck(System.currentTimeMillis());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        age(600);
+        pass(600);
+        send(GuardService.ACTION_SESSION_OK);
+        SafetySession answered = store.session();
+        assertNotNull("answering does not end the journey", answered);
+        assertEquals(System.currentTimeMillis() + 600_000, answered.nextCheckAt, 1000);
+        assertNull(Live.sessionDispatch);
+        age(901);
+        pass(901);
+        pass(9);
+        assertTrue(told(0), told(0).contains("did not answer a safety check on the way to Home"));
+        send(GuardService.ACTION_SESSION_OK);
+        assertTrue(told(0), told(0).contains("has answered and is still on the way to Home"));
+        assertEquals(0, store.session().missedAt);
+    }
+
+    @Test
+    public void aJourneyCanRaiseAnSosWhenTheUserWantsThat() {
+        SafetySession session = journey(1);
+        session.sosIfMissed = true;
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        age(361);
+        pass(361);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertTrue(text(0), text(0).contains("Travelling from Office to Home. Cab home"));
+    }
+
+    @Test
+    public void onlyTheChosenPeopleHearAboutAJourneyAndCancellingSaysSo() {
+        SafetySession session = journey(30);
+        session.contactsInformed = true;
+        session.people.add(store.contacts().get(1).getId());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("Priya is travelling from Office to Home"));
+        send(GuardService.ACTION_SESSION_CANCEL);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("has cancelled the journey to Home"));
+        pass(3600);
+        assertNull(Live.alert);
+    }
+
+    @Test
+    public void aPausedTimerWaitsButNotForever() {
+        session(SafetySession.CHECK_IN, 10);
+        send(GuardService.ACTION_SESSION_START);
+        long end = store.session().endsAt;
+        send(GuardService.ACTION_SESSION_PAUSE);
+        assertEquals(end + SafetySession.PAUSE_MS, store.session().endsAt);
+        assertNotNull("the backup alarm stays", shadowOf(app.getSystemService(AlarmManager.class)).peekNextScheduledAlarm());
+        send(GuardService.ACTION_SESSION_PAUSE);
+        assertEquals("continuing at once changes nothing", end, store.session().endsAt, 1000);
+        send(GuardService.ACTION_SESSION_PAUSE);
+        age(40 * 60 + 61);
+        pass(40 * 60 + 61);
+        pass(9);
+        assertEquals("a forgotten pause still protects", Live.Phase.ACTIVE, Live.phase);
+    }
+
+    @Test
+    public void withoutTheServiceTheBackupAlarmStillTells() {
+        journey(1);
+        age(400);
+        // Android refuses to start the service from the background.
+        Context refusing = new android.content.ContextWrapper(app) {
+            @Override
+            public android.content.ComponentName startForegroundService(Intent intent) {
+                throw new IllegalStateException("not allowed");
+            }
+        };
+        SessionReceiver receiver = new SessionReceiver();
+        BroadcastReceiver.PendingResult pending = ReflectionHelpers.callStaticMethod(ShadowBroadcastPendingResult.class,
+                "create", ClassParameter.from(int.class, 0), ClassParameter.from(String.class, null),
+                ClassParameter.from(android.os.Bundle.class, null), ClassParameter.from(boolean.class, false));
+        ReflectionHelpers.callInstanceMethod(receiver, "setPendingResult",
+                ClassParameter.from(BroadcastReceiver.PendingResult.class, pending));
+        receiver.onReceive(refusing, new Intent("session_backup"));
+        pass(9);
+        assertTrue(told(0), told(0).contains("has not confirmed arriving at Home"));
+        assertTrue(store.session().missedTold);
+        assertNull(Live.alert);
+    }
+
+    private void battery(int percent, boolean charging) {
+        app.sendStickyBroadcast(new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", percent)
+                .putExtra("scale", 100).putExtra("plugged", charging ? 1 : 0));
+        pass(9);
+    }
+
+    private void followedJourney() {
+        SafetySession session = journey(60);
+        session.startedAt -= 60_000;
+        session.contactsInformed = true;
+        session.people.add(store.contacts().get(0).getId());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        Live.sessionDispatch = null;
+    }
+
+    @Test
+    public void aLowBatteryIsToldOnceToThePeopleOfTheJourney() {
+        store.setBatteryTextPercent(15);
+        followedJourney();
+        battery(16, false);
+        battery(12, true);
+        assertNull("not above the limit and not while charging", Live.sessionDispatch);
+        battery(14, false);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("is at 14% battery"));
+        Dispatch first = Live.sessionDispatch;
+        battery(9, false);
+        assertSame("only once", first, Live.sessionDispatch);
+    }
+
+    @Test
+    public void aLowBatteryIsNotToldUnlessTurnedOn() {
+        followedJourney();
+        battery(5, false);
+        assertNull(Live.sessionDispatch);
+        store.setBatteryTextPercent(15);
+        GuardService.updateBattery();
+        pass(9);
+        assertNotNull("turning it on applies to the running journey", Live.sessionDispatch);
+    }
+
+    @Test
+    public void aPrivateTimerStaysPrivateWhenTheBatteryIsLow() {
+        store.setBatteryTextPercent(30);
+        SafetySession session = session(SafetySession.CHECK_IN, 60);
+        session.startedAt -= 60_000;
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        battery(5, false);
+        assertNull(Live.sessionDispatch);
+    }
+
     @Test
     public void anAppUpdateKeepsTheCheckInTimerArmed() {
         session(SafetySession.CHECK_IN, 30);
@@ -427,6 +659,88 @@ public class SosFlowTest {
         pass(70);
         assertEquals(1, Live.updatesSent);
         assertEquals(15, Live.fix.accuracyMeters, 0);
+    }
+
+    @Test
+    public void withoutAnAccountTheLiveMapIsSimplyLeftOut() {
+        store.setLiveMapWithSos(true);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertEquals(2, Live.alert.recipients.size());
+        assertFalse(text(0), text(0).contains("Live map"));
+        assertNull(Live.alertMap);
+    }
+
+    @Test
+    public void everyContactGetsTheirOwnLiveLinkAndItEndsWithTheSos() {
+        store.setLiveMapWithSos(true);
+        Live.alertMap = LiveShare.begin(app, LiveShare.ALERT, System.currentTimeMillis() + 60_000_000,
+                store.contacts(), null);
+        gps(12.97160, 77.59460);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertTrue(text(0), text(0).matches("(?s).*\nLive map: https://test\\.web\\.app/live/#[0-9A-Za-z]{22}-0"));
+        assertTrue(text(1), text(1).endsWith("-1"));
+        assertTrue("the plain position is always there too", text(0).contains("q=12.97160,77.59460"));
+        assertFalse(Live.alertText, Live.alertText.matches("(?s).*-\\d"));
+        send(GuardService.ACTION_SAFE);
+        assertNull(Live.alertMap);
+        assertNull("the secret is forgotten", LiveShare.restore(app, LiveShare.ALERT, null));
+        assertEquals("and the online copy is marked for deletion", 1, store.liveSharesToDelete().size());
+    }
+
+    @Test
+    public void someoneSeeingTheAlertIsKeptInTheHistory() {
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        Live.seen.put(store.contacts().get(1).getId(), System.currentTimeMillis());
+        send(GuardService.ACTION_SAFE);
+        assertEquals(1, store.history().get(0).seen);
+    }
+
+    @Test
+    public void onlyTheChosenPeopleHearAboutAShare() {
+        SafetySession session = session(SafetySession.SHARE, 30);
+        session.contactsInformed = true;
+        session.people.add(store.contacts().get(1).getId());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertEquals("Asha", Live.sessionDispatch.recipients.get(0).contact.getName());
+        send(GuardService.ACTION_SESSION_STOP);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(Live.sessionDispatch.recipients.get(0).text.contains("stopped sharing"));
+    }
+
+    @Test
+    public void ifTheMapCannotStartTheShareFallsBackToTexts() {
+        SafetySession session = session(SafetySession.SHARE, 30);
+        session.contactsInformed = true;
+        session.liveMap = true;
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        assertTrue(Live.sessionMapFailed);
+        assertNull(Live.sessionMap);
+        assertFalse(Live.sessionDispatch.recipients.get(0).text.contains("Live map"));
+        assertEquals("a share must not go silent", 15, store.session().intervalMinutes);
+    }
+
+    @Test
+    public void aChosenEndTimeIsTheNextTimeTheClockShowsIt() {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        now.set(2026, 11, 24, 22, 30, 0);
+        now.set(java.util.Calendar.MILLISECOND, 0);
+        long start = now.getTimeInMillis();
+        assertEquals(30 * 60_000L, SessionActivity.nextTime(23 * 60, start) - start);
+        assertEquals("after midnight", 2 * 3_600_000L, SessionActivity.nextTime(30, start) - start);
+        assertEquals("the same minute means tomorrow", 24 * 3_600_000L,
+                SessionActivity.nextTime(22 * 60 + 30, start) - start);
     }
 
     @Test

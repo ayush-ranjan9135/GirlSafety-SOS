@@ -28,7 +28,7 @@ public class SyncJob extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         if (!AccountSync.isSignedIn()) return false;
-        AccountSync.sync(this, ok -> jobFinished(params, !ok));
+        AccountSync.sync(this, ok -> LiveShare.flush(this, ended -> jobFinished(params, !ok || !ended)));
         return true;
     }
 

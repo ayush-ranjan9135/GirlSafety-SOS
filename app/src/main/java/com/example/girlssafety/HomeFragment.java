@@ -21,6 +21,7 @@ import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.sos.GuardService;
 import com.example.girlssafety.sos.Live;
+import com.example.girlssafety.sos.Notifications;
 import com.example.girlssafety.sos.SessionActivity;
 import com.example.girlssafety.sos.SosActivity;
 import com.example.girlssafety.tools.FakeCallActivity;
@@ -220,8 +221,7 @@ public class HomeFragment extends Fragment {
             Rows.setIcon(runningRow, R.drawable.ic_shield, R.color.sos_red);
             Rows.setSubtitle(runningRow, getString(R.string.running_sos_text));
         } else if (session != null) {
-            title.setText(session.type == SafetySession.CHECK_IN
-                    ? R.string.notif_checkin_title : R.string.notif_share_title);
+            title.setText(session.missedAt != 0 ? R.string.not_confirmed_title : Notifications.title(session));
             Rows.setIcon(runningRow, R.drawable.ic_timer, R.color.primary);
             Rows.setSubtitle(runningRow, getString(R.string.until_time,
                     DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(session.endsAt))));

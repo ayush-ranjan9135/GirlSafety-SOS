@@ -32,13 +32,17 @@ public class HistoryActivity extends BaseActivity {
         DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
         ViewGroup card = entries.isEmpty() ? list : Rows.card(list);
         for (SosHistory.Entry e : entries) {
-            int icon = GuardService.SOURCE_VOLUME.equals(e.source) ? R.drawable.ic_volume
+            boolean widget = GuardService.SOURCE_WIDGET.equals(e.source);
+            int icon = widget ? R.drawable.ic_grid : GuardService.SOURCE_VOICE.equals(e.source) ? R.drawable.ic_mic
+                    : GuardService.SOURCE_VOLUME.equals(e.source) ? R.drawable.ic_volume
                     : GuardService.SOURCE_BUTTON.equals(e.source) ? R.drawable.ic_shield : R.drawable.ic_timer;
-            int how = GuardService.SOURCE_VOLUME.equals(e.source) ? R.string.history_volume
+            int how = widget ? R.string.history_widget : GuardService.SOURCE_VOICE.equals(e.source) ? R.string.voice_title
+                    : GuardService.SOURCE_VOLUME.equals(e.source) ? R.string.history_volume
                     : GuardService.SOURCE_BUTTON.equals(e.source) ? R.string.history_button : R.string.history_check_in;
             Rows.add(card, icon, format.format(new Date(e.time)), getString(how) + ". "
                     + (e.cancelled ? getString(R.string.history_cancelled)
-                    : getString(R.string.sent_title, e.reached, e.total)), null);
+                    : getString(R.string.sent_title, e.reached, e.total)
+                    + (e.seen == 0 ? "" : ". " + getString(R.string.history_seen, e.seen))), null);
         }
         if (!entries.isEmpty()) {
             Rows.add(Rows.card(list), R.drawable.ic_delete, R.string.history_clear, 0, v -> {

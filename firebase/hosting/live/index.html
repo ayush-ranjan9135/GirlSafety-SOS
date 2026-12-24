@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>Live location | Girls Safety</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/live/style.css">
+  <script src="/live/map.js" defer></script>
+  <script src="/live/live.js" defer></script>
+</head>
+<body>
+  <header><img src="/logo.png" width="40" height="40" alt=""><span>Girls Safety</span></header>
+
+  <section id="loading"><p>Opening the live map…</p></section>
+
+  <section id="ended" hidden>
+    <h1 tabindex="-1" id="ended-title">This link is not active</h1>
+    <p id="ended-text">Sharing has ended, or it has not started yet. This page keeps checking. If you are worried, call the person who sent it, or the police.</p>
+  </section>
+
+  <main id="live" hidden>
+    <section id="panel">
+      <h1 id="who"></h1>
+      <p id="state" role="status"></p>
+      <p id="detail"></p>
+      <div class="actions">
+        <a id="directions" target="_blank" rel="noopener noreferrer" hidden>Directions</a>
+        <button id="seen" type="button" hidden>I have seen this</button>
+      </div>
+      <p id="answer" role="status"></p>
+    </section>
+    <div id="map" role="application" aria-label="Map">
+      <div id="tiles"></div>
+      <div id="circle" hidden></div>
+      <div id="marker" hidden></div>
+      <div class="zoom">
+        <button id="in" type="button" aria-label="Zoom in">+</button>
+        <button id="out" type="button" aria-label="Zoom out">−</button>
+        <button id="center" type="button" aria-label="Back to the person">◎</button>
+      </div>
+      <p class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</p>
+    </div>
+  </main>
+  <noscript><p>Turn on JavaScript to see the live map.</p></noscript>
+</body>
+</html>

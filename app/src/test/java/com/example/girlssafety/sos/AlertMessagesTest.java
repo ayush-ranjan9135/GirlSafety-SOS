@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.example.girlssafety.data.Fix;
+import com.example.girlssafety.data.SafetySession;
 
 import org.junit.Test;
 
@@ -66,12 +67,50 @@ public class AlertMessagesTest {
         String[] all = {
                 AlertMessages.sos("Rahul", "Priya", null, FRESH, NOW, "Blood group O+", "", ""), AlertMessages.sos("Rahul", "", "Cab", OLD, NOW, "", "", ""),
                 AlertMessages.sosUpdate("Priya", FRESH, NOW), AlertMessages.safe("Priya"), AlertMessages.test("Priya"),
-                AlertMessages.shareStarted("Priya", FRESH, NOW, NOW), AlertMessages.checkedIn("Priya"),
+                AlertMessages.shareStarted("Priya", FRESH, NOW, NOW), AlertMessages.checkedIn("Priya", new SafetySession()),
                 AlertMessages.checkInStarted("Priya", "Cab", FRESH, NOW, NOW), AlertMessages.shareEnded("Priya"),
-                AlertMessages.extended("Priya", NOW), AlertMessages.sessionUpdate("Priya", OLD, NOW)};
+                AlertMessages.extended("Priya", new SafetySession()), AlertMessages.sessionUpdate("Priya", OLD, NOW),
+                AlertMessages.journeyStarted("Priya", journey(), FRESH, NOW, NOW), AlertMessages.answered("Priya", journey()),
+                AlertMessages.notConfirmed("Rahul", "Priya", journey(), OLD, NOW), AlertMessages.newTime("Priya", NOW),
+                AlertMessages.notConfirmed("Rahul", "Priya", new SafetySession(), null, NOW),
+                AlertMessages.stillNotConfirmed("Priya", journey()), AlertMessages.cancelled("Priya", journey()),
+                AlertMessages.lowBattery("Priya", 14, OLD, NOW), AlertMessages.lowBattery("Priya", 14, null, NOW)};
         for (String text : all) {
             for (char c : text.toCharArray()) assertTrue("'" + c + "' in " + text, GSM.indexOf(c) >= 0);
         }
+    }
+
+    private static SafetySession journey() {
+        SafetySession s = new SafetySession();
+        s.type = SafetySession.JOURNEY;
+        s.from = "Office";
+        s.to = "Home";
+        s.note = "Cab 4521";
+        s.endsAt = NOW - 300_000;
+        return s;
+    }
+
+    @Test
+    public void aMissedArrivalIsNotPassedOffAsAnEmergency() {
+        String late = AlertMessages.notConfirmed("Maa", "Priya", journey(), OLD, NOW);
+        assertTrue(late, late.startsWith("ARRIVAL NOT CONFIRMED"));
+        assertTrue(late, late.contains("Priya has not confirmed arriving at Home (expected by "));
+        assertTrue(late, late.contains("This is not an SOS."));
+        assertTrue(late, late.contains("Last known location, "));
+        assertTrue(late, !late.contains("EMERGENCY"));
+        SafetySession early = journey();
+        early.endsAt = NOW + 300_000;
+        assertTrue(AlertMessages.notConfirmed("Maa", "Priya", early, OLD, NOW)
+                .contains("did not answer a safety check on the way to Home"));
+    }
+
+    @Test
+    public void theLowBatteryTextNeverCallsAPositionCurrent() {
+        String fresh = AlertMessages.lowBattery("Priya", 14, FRESH, NOW);
+        assertTrue(fresh, fresh.contains("The phone of Priya is at 14% battery"));
+        assertTrue(fresh, fresh.contains("Last known location: https://maps.google.com/?q=28.61390,77.20900"));
+        assertTrue(!fresh.contains("Current"));
+        assertTrue(AlertMessages.lowBattery("Priya", 14, OLD, NOW).contains(" old: https"));
     }
 
     /** Repeated updates must fit one SMS so five contacts stay under Android's 30-per-30-minutes limit. */

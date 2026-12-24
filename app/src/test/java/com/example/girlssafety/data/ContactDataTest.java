@@ -88,6 +88,17 @@ public class ContactDataTest {
         assertTrue(copy.isDue(1000));
         assertFalse(copy.isOverdue(1000));
         assertTrue(copy.isOverdue(1000 + SafetySession.GRACE_MS));
+        assertTrue("timers saved by an older version still raise an SOS", copy.sosIfMissed);
+        s.type = SafetySession.JOURNEY;
+        s.to = "Home";
+        s.graceMs = 300_000;
+        s.sosIfMissed = false;
+        s.missedAt = 7;
+        copy = SafetySession.fromJson(s.toJson());
+        assertEquals("Home", copy.to);
+        assertEquals(300_000, copy.graceMs);
+        assertFalse(copy.sosIfMissed);
+        assertEquals(7, copy.missedAt);
         assertNull(SafetySession.fromJson("{}"));
     }
 

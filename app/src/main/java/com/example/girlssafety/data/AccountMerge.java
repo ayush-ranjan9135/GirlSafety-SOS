@@ -96,6 +96,7 @@ public final class AccountMerge {
         for (SosHistory.Entry e : cloud) if (e.time > after) byTime.put(e.time, e);
         for (SosHistory.Entry e : local) {
             SosHistory.Entry other = byTime.get(e.time);
+            if (other != null) e.seen = other.seen = Math.max(e.seen, other.seen);
             if (e.time > after && (other == null || e.reached >= other.reached)) byTime.put(e.time, e);
         }
         List<SosHistory.Entry> out = new ArrayList<>(byTime.values());

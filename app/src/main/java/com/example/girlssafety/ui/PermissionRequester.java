@@ -49,6 +49,10 @@ public final class PermissionRequester {
         request(after, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION);
     }
 
+    public void microphone(Runnable after) {
+        request(after, Manifest.permission.RECORD_AUDIO);
+    }
+
     public void notifications(Runnable after) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             request(after, Manifest.permission.POST_NOTIFICATIONS);

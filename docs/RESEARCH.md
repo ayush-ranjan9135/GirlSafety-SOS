@@ -12,7 +12,7 @@ used hands-on. Behance and Awwwards returned nothing usable; Mobbin and Dribbble
 | NNEDV testing found safety apps that sent the wrong location, or nothing at all | Real send and delivery status per person, retries, and a test text |
 | UK and US police reported floods of accidental SOS calls from phone buttons | 5-second countdown with a large Cancel; volume key SOS needs 5 presses, each less than 2 seconds after the last, and has its own 3-second countdown |
 | Google and Apple both use a countdown and share location with contacts afterwards | Same model, adjustable from 0 to 10 seconds |
-| Google Safety Check gives 60 seconds to answer before alerting contacts | The check-in timer has the same 60-second grace period |
+| Google Safety Check gives 60 seconds to answer before alerting contacts | The check-in timer starts with the same 60 seconds; the user can choose up to 15 minutes |
 | A study of India's panic-button mandate found a button alone does little | Check-in timers, fake call, helplines and a safety guide for before and after |
 | Under stress people read less and rely on fast, simple judgement | One dominant action per screen, short sentences, red used only for SOS |
 | NNEDV advises letting people type contacts instead of reading the address book | No contacts permission; the system picker shares one number |
@@ -27,7 +27,9 @@ used hands-on. Behance and Awwwards returned nothing usable; Mobbin and Dribbble
 - **Area safety scores and community reports.** They need moderation and verification that a small team cannot
   promise, and an unverified "safe" label can hurt someone. The app links to official complaint sites instead.
 - **Hidden audio or video recording.** Consent and legal risk, and hard to defend under Play policy.
-- **A live map for contacts.** It needs a hosted web page and a running backend. Location texts work today without either.
+  What the app has is sound recording that the user starts, with a visible notification.
+- **A live map for contacts.** Decided against at first, because it needs a hosted page and a backend. Added on
+  24 December 2026 as an optional extra; location texts still work without either.
 
 ## Pages read
 
