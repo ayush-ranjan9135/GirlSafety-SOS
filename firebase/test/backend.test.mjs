@@ -1,7 +1,9 @@
 // Checks the security rules and the password reset against local emulators. Never touches the real project.
 // Run from the project root: firebase emulators:exec --project demo-girls "node --test firebase/test/backend.test.mjs"
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import vm from 'node:vm';
 
 const PROJECT = process.env.GCLOUD_PROJECT;
 const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/';
@@ -135,4 +137,38 @@ test('each contact can say once that they have seen it, and only the owner reads
   assert.equal(await call('GET', `liveShares/${id}/seen`, a), 200);
   assert.equal(await call('GET', `liveShares/${id}/seen`, b), 403);
   assert.equal(await call('GET', `liveShares/${id}/seen`, null), 403);
+});
+
+/** Runs the real script of the web page with just enough of a browser around it. */
+async function deleteOnTheWeb(email, password, sure = true) {
+  const fields = {};
+  const field = id => fields[id] ??= { value: '', textContent: '', focus() {}, reset() {}, addEventListener(_, f) { this.submit = f; } };
+  vm.runInNewContext(readFileSync('firebase/hosting/delete-account/delete.js', 'utf8'), {
+    fetch, atob, location: { hostname: '127.0.0.1' }, document: { getElementById: field, querySelector: () => field('title') },
+  });
+  Object.assign(field('email'), { value: email });
+  Object.assign(field('password'), { value: password });
+  Object.assign(field('sure'), { checked: sure });
+  await field('form').submit({ preventDefault() {} });
+  return field('done').hidden === false ? 'deleted' : field('error').textContent;
+}
+
+test('the web page deletes an account and its data, and nothing without the right password', async () => {
+  const email = `web${Date.now()}@example.com`;
+  const a = await auth('accounts:signUp', { email, password: 'old-password', returnSecureToken: true });
+  const other = await signUp();
+  const mine = 'emergencyContacts/' + a.localId;
+  assert.equal(await call('PATCH', mine, a, contacts(2)), 200);
+  assert.equal(await call('PATCH', 'emergencyContacts/' + other.localId, other, contacts(1)), 200);
+
+  assert.match(await deleteOnTheWeb(email, 'old-password', false), /Tick the box/);
+  const wrong = await deleteOnTheWeb(email, 'wrong-password');
+  assert.match(wrong, /not right/);
+  assert.equal(await deleteOnTheWeb('nobody@example.com', 'wrong-password'), wrong, 'must not tell who has an account');
+  assert.equal(await call('GET', mine, a), 200);
+
+  assert.equal(await deleteOnTheWeb(email, 'old-password'), 'deleted');
+  assert.equal(await call('GET', mine, a), 404);
+  assert.ok((await auth('accounts:signInWithPassword', { email, password: 'old-password' })).error);
+  assert.equal(await call('GET', 'emergencyContacts/' + other.localId, other), 200, 'others keep their data');
 });

@@ -1,6 +1,6 @@
 # Google Play release checklist
 
-Policy details checked on 23 December 2026. Check them again before you submit.
+Policy details checked on 24 December 2026. Check them again before you submit.
 
 ## Must be done before the first upload
 
@@ -22,7 +22,12 @@ Policy details checked on 23 December 2026. Check them again before you submit.
       this repo. If they are still in test mode, anyone can read everyone's contacts.
 - [ ] In the Google Cloud console, restrict the Firebase API key to your app ID and signing certificate.
 - [ ] In Firebase Authentication, turn on email enumeration protection. Consider App Check for Firestore.
-- [ ] Host the privacy policy and an account deletion page. Both URLs are required.
+- [ ] **Finish the privacy policy and the terms** in `docs/`: your name, support email, date, minimum age, liability. Then
+      `node firebase/build-pages.mjs` makes both web pages. It refuses while anything is open. Deploy hosting again.
+- [ ] Enter both required addresses in the Play Console: `https://girls-safety-1ca35.web.app/privacy/` and
+      `https://girls-safety-1ca35.web.app/delete-account/`. The deletion page is built and works without the app.
+- [ ] **New personal developer account?** Google asks for a closed test with at least 12 testers for 14 days in a row before the
+      first public release ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)). Plan two to three weeks.
 - [ ] Build: `./gradlew bundleRelease`. Output: `app/build/outputs/bundle/release/app-release.aab`.
 
 ## Play Console declarations
@@ -33,6 +38,7 @@ Policy details checked on 23 December 2026. Check them again before you submit.
 | AccessibilityService | Not an accessibility tool. Used to detect five presses of Volume Up. Needs a short video of the disclosure and consent. **This is the most likely reason for rejection.** If refused, remove `SafetyAccessibilityService`; the tile, shortcut and in-app keys still work. |
 | Foreground service, location | SOS, check-in timer and location share. Started by the user, visible in a notification, stops when finished. Needs a video. |
 | Foreground service, microphone | Sound recording that the user starts by pressing Record. Also Voice SOS during a timer or journey that the user started with the app open. Optional, off by default, shown in the notification. Needs a video. If Google refuses, for Voice SOS, it can work only with the app open; the recorder needs the type. |
+| Battery (Android vitals) | Nothing to declare. Since March 2026 Google may show an app less if more than 5% of its sessions keep the phone awake for over 2 hours with the screen off ([rule](https://android-developers.googleblog.com/2026/03/battery-technical-quality-enforcement.html)). A long timer or share does that on purpose: without it, Android may send a missed check-in many minutes late. Watch the number after release. |
 | Background location | The app does not request `ACCESS_BACKGROUND_LOCATION`. A missed check-in alert uses location from a service the user started. |
 
 ## Data safety form
@@ -62,9 +68,13 @@ Encrypted in transit: yes for Firebase, **no for SMS**. Deletion: in the app and
 > - SOS with a countdown you can cancel, and a clear status for every contact
 > - Check-in timer that alerts your contacts if you do not arrive
 > - Location sharing by SMS for as long as you choose
+> - Journey: your contacts are told if you do not confirm that you arrived
+> - Live map link that opens in any browser (needs an account)
+> - Press Volume Up 5 times to start an SOS, or use the home screen widget
+> - Voice SOS and sound recording, only if you turn them on. Recordings stay encrypted on your phone
 > - Fake call, loud siren and flashlight
-> - Helplines for India, and nearby police stations and hospitals in your maps app
-> - English and Hindi
+> - Helplines for India, and nearby police stations and hospitals with distance and directions
+> - English, Hindi and Hinglish
 >
 > No ads. No account needed. Your medical details reach your contacts only if you choose to add them to an SOS.
 >
@@ -83,9 +93,7 @@ late location, retry, permission granted mid-alert, missed check-in and app upda
 and fast presses, extra presses during an alert, and long or duplicate contact lists. It also opens every screen in
 English, Hindi with dark theme, and on a small phone with large text. No real SMS, GPS or operator is involved.
 
-Checked on an Android 16 emulator on 23 December 2026 with real key events, app in the background, **when the trigger
-was still 4 presses. Repeat this with the current 5 presses**: 3 presses did nothing; 4 presses texted every contact, also after the app process was killed and on a PIN-locked screen; more presses send
-nothing extra; Cancel sends nothing; with the screen fully off nothing happens.
+The shrunk release build was also run on an Android 16 emulator, see [TESTING_REPORT.md](TESTING_REPORT.md).
 
 ## Test on real phones first
 

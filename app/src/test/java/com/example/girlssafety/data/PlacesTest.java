@@ -50,6 +50,18 @@ public class PlacesTest {
     }
 
     @Test
+    public void theSamePlaceMappedTwiceIsShownOnce() throws JSONException {
+        String point = "{\"lat\":28.6100,\"lon\":77.2000,\"tags\":{\"name\":\"City Police\"}}";
+        String building = "{\"center\":{\"lat\":28.6105,\"lon\":77.2000},\"tags\":{\"name\":\"City police\",\"phone\":\"112\"}}";
+        String branch = "{\"lat\":28.6200,\"lon\":77.2000,\"tags\":{\"name\":\"City Police\"}}";
+        String unnamed = "{\"lat\":28.6101,\"lon\":77.2000,\"tags\":{\"amenity\":\"police\"}}";
+        List<Places.Place> places = Places.parse("{\"elements\":[" + String.join(",", point, building, branch, unnamed,
+                unnamed) + "]}", 28.61, 77.20, false);
+        assertEquals(4, places.size());
+        assertEquals("the one that can be called, in its right place", "112", places.get(2).phone);
+    }
+
+    @Test
     public void aBrokenNumberIsLeftOut() {
         assertEquals("", Places.dialable("91+ 9999464828"));
         assertEquals("", Places.dialable("ask at the desk"));

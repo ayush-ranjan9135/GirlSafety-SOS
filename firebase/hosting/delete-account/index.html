@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Delete your account | Girls Safety</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/account/style.css">
+  <script src="/delete-account/delete.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><img src="/logo.png" width="48" height="48" alt=""><span>Girls Safety</span></header>
+
+    <section id="ask">
+      <h1>Delete your account</h1>
+      <p>This deletes your account and everything saved in it: your email address, trusted contacts, name, medical details, settings and SOS history. It cannot be undone.</p>
+      <p class="hint">What is on your phone stays, so SOS keeps working. To remove that too, use Settings, then Erase app data. Texts already sent cannot be recalled. A live map link that is still on stops working at its end time.</p>
+      <form id="form" novalidate>
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="username" aria-describedby="error" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" aria-describedby="error" required>
+        <label class="show"><input id="sure" type="checkbox"> Delete my account for good</label>
+        <p id="error" class="error" role="alert"></p>
+        <button id="delete" type="submit">Delete account</button>
+      </form>
+      <p class="hint">Forgot your password? In the app, choose Sign in, then Forgot password.</p>
+    </section>
+
+    <section id="done" hidden>
+      <h1 tabindex="-1">Account deleted</h1>
+      <p>Your account and everything saved in it are gone. If the app is still signed in on a phone, sign out there.</p>
+    </section>
+  </main>
+  <noscript><p>Turn on JavaScript to delete your account here, or use Settings, then Delete account in the app.</p></noscript>
+</body>
+</html>

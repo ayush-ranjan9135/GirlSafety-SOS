@@ -9,7 +9,7 @@ One milestone is finished and tested before the next one starts. Details per fea
 | 3 | Journey protection | Built. Real-phone tests open | Test on phones |
 | 4 | Personal safety tools | Built. Real-phone tests open | Test Voice SOS on several phones |
 | 5 | Wider ecosystem | Widget, recording, nearby list, medical details, Hinglish built. Community reports and watch app left out | Test on phones; decide points 2, 4 and 5 below |
-| 6 | Production readiness | Security review started | Application ID, signing, store declarations |
+| 6 | Production readiness | Security and dependency review, database and account tests, release build run on an emulator, deletion page, policy builder done | Needs the owner: application ID, signing key, Firebase login, policy details, phone tests |
 
 ## Decisions needed
 

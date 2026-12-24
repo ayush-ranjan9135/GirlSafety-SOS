@@ -58,6 +58,7 @@ public final class Places {
     private static final String SERVICE = "https://overpass-api.de/api/interpreter";
     private static final int NEAR_METERS = 5_000;
     private static final int FAR_METERS = 25_000;
+    private static final int TWIN_METERS = 200;
     private static final int MAX_BYTES = 4_000_000;
     public static final int MAX_PLACES = 25;
 
@@ -140,7 +141,25 @@ public final class Places {
             out.add(place);
         }
         out.sort((a, b) -> Double.compare(a.meters, b.meters));
+        out = withoutTwins(out);
         return new ArrayList<>(out.subList(0, Math.min(MAX_PLACES, out.size())));
+    }
+
+    /** The map often has both a point and the building of the same place. The one with a phone number stays. */
+    private static List<Place> withoutTwins(List<Place> places) {
+        List<Place> out = new ArrayList<>();
+        for (Place place : places) {
+            int twin = -1;
+            for (int i = 0; i < out.size() && twin < 0; i++) {
+                Place other = out.get(i);
+                if (!place.name.isEmpty() && place.name.equalsIgnoreCase(other.name) && meters(place.latitude,
+                        place.longitude, other.latitude, other.longitude) < TWIN_METERS) twin = i;
+            }
+            if (twin < 0) out.add(place);
+            else if (out.get(twin).phone.isEmpty() && !place.phone.isEmpty()) out.set(twin, place);
+        }
+        out.sort((a, b) -> Double.compare(a.meters, b.meters));
+        return out;
     }
 
     private static String first(JSONObject tags, String... keys) {

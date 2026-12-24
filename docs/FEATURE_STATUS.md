@@ -23,7 +23,7 @@ to five presses.
 | Fake call | Built | **New:** picture (circle or full screen) and ringtone |
 | Siren, flashlight | Built | **New:** flashing screen, once a second |
 | Voice SOS | **New**, built | Android 12+ with on-device recognition. Not tested with a real microphone |
-| Sound recording | **New**, built | Started by hand only, encrypted, up to 1 hour, on this phone only. Play, save a copy, delete. No video and no cloud backup. Never made with a real microphone yet |
+| Sound recording | **New**, built | Started by hand only, encrypted, up to 1 hour, on this phone only. Play, save a copy, delete. No video and no cloud backup. Made and played on an emulator, not yet on a real phone |
 | Nearby help | **New**, mostly | List with distance, phone number, directions and date of the last map change, from OpenStreetMap. The maps app is still one tap away. No map drawn in the app and no free-text search. Few women's centres are in the map: one within 25 km of central Delhi |
 | Community reports | **Not built, on purpose** | Needs somebody who moderates every day, see roadmap |
 | Low battery text | **New**, built | Off by default. Once per journey, timer or share that contacts know about |
@@ -32,4 +32,5 @@ to five presses.
 | Quick Settings tile, app shortcut | Built | |
 | Home screen widget | **New**, built | SOS button and what is running. At least 3 seconds to cancel. The live map state is not shown |
 | Wearable | Not built | Needs a separate watch app and a real watch to test on |
+| Account deletion on the web | **New**, built, **not deployed** | Required by Google Play |
 | Account sync, sign-out, reset email | Built | Reset page and email **not deployed** |

@@ -70,7 +70,7 @@ when you choose them and follow their own policies. The app has no ads, no analy
 ## Deleting your data
 
 **Settings > Delete account** permanently deletes your account and everything saved in it. You can also ask at
-[account deletion web page] or [support email]. Texts already sent cannot be recalled.
+https://girls-safety-1ca35.web.app/delete-account/ or [support email]. Texts already sent cannot be recalled.
 
 ## Children
 

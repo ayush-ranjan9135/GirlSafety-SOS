@@ -551,7 +551,7 @@
     <string name="evidence_consent">Recording starts only when you press Record and stops when you press Stop or after 1 hour. Android shows its microphone sign and the app shows a notification.\n\nRecordings are encrypted and stay on this phone. If the phone is lost, broken or erased, they are gone.\n\nLaws about recording other people differ by place. Record only to protect yourself, and do not publish recordings.</string>
     <string name="evidence_agree">I understand</string>
     <string name="evidence_saved">Saved recordings</string>
-    <string name="evidence_show">Show %1$d recordings</string>
+    <string name="evidence_show">Show recordings (%1$d)</string>
     <string name="evidence_show_text">Your phone asks for its screen lock first, if it has one.</string>
     <string name="evidence_length">Length about %1$s</string>
     <string name="evidence_play">Play</string>

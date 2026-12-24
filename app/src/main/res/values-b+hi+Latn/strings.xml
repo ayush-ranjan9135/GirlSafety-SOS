@@ -549,7 +549,7 @@
     <string name="evidence_consent">Recording sirf Record dabane par shuru hoti hai aur Stop dabane par ya 1 ghante baad rukti hai. Android microphone ka sign aur app notification dikhata hai.\n\nRecordings encrypted hain aur isi phone mein rehti hain. Phone khone, tootne ya erase hone par woh nahi bachengi.\n\nDusron ko record karne ke kanoon har jagah alag hain. Sirf apni safety ke liye record karein aur recording public na karein.</string>
     <string name="evidence_agree">Samajh liya</string>
     <string name="evidence_saved">Save ki gayi recordings</string>
-    <string name="evidence_show">%1$d recordings dikhayein</string>
+    <string name="evidence_show">Recordings dikhayein (%1$d)</string>
     <string name="evidence_show_text">Screen lock hai to phone pehle use poochhega.</string>
     <string name="evidence_length">Lambai lagbhag %1$s</string>
     <string name="evidence_play">Chalayein</string>
