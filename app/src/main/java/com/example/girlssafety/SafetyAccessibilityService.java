@@ -10,7 +10,7 @@ import com.example.girlssafety.sos.PressDetector;
 import com.example.girlssafety.sos.SosActivity;
 
 /**
- * Starts an SOS after four quick Volume Up presses in any app. It is configured to receive key presses only:
+ * Starts an SOS after five quick Volume Up presses in any app. It is configured to receive key presses only:
  * it gets no screen events and cannot read window content.
  */
 public class SafetyAccessibilityService extends AccessibilityService {

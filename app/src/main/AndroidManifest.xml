@@ -40,7 +40,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.GirlsSafety"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="${cleartext}"
         tools:targetApi="33">
 
         <!-- Launcher entry: routes to onboarding or home without delay -->
@@ -74,6 +74,11 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".RegisterActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ForgotPasswordActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
@@ -130,6 +135,12 @@
             android:name=".sos.GuardService"
             android:exported="false"
             android:foregroundServiceType="location|shortService" />
+
+        <!-- Uploads account changes that could not be saved while offline -->
+        <service
+            android:name=".data.SyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".SafetyAccessibilityService"

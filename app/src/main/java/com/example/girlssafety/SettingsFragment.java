@@ -15,8 +15,10 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 
-import com.example.girlssafety.data.ContactSync;
+import com.example.girlssafety.data.AccountSync;
 import com.example.girlssafety.data.SafetyStore;
+import com.example.girlssafety.sos.AlertMessages;
+import com.example.girlssafety.sos.Live;
 import com.example.girlssafety.ui.BaseActivity;
 import com.example.girlssafety.ui.Motion;
 import com.example.girlssafety.ui.Rows;
@@ -29,11 +31,13 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 public class SettingsFragment extends Fragment {
     private static final int[] COUNTDOWNS = {0, 3, 5, 10};
     private static final int[] UPDATES = {0, 5, 10, 15};
+    private static final long SIGN_OUT_LIMIT_MS = 10_000;
     private static final String[] LANGUAGES = {"", "en", "hi"};
 
     private SafetyStore store;
@@ -75,8 +79,14 @@ public class SettingsFragment extends Fragment {
                 countdown(store.volumeCountdownSeconds()),
                 v -> choose(R.string.volume_countdown_setting, COUNTDOWNS, store.volumeCountdownSeconds(),
                         this::countdown, store::setVolumeCountdownSeconds));
+        Rows.add(card, R.drawable.ic_error, getString(R.string.condition_setting), store.sosCondition().isEmpty()
+                        ? AlertMessages.DEFAULT_CONDITION : store.sosCondition(),
+                v -> editText(R.string.condition_setting, R.string.condition_help, store.sosCondition(),
+                        store::setSosCondition));
         Rows.add(card, R.drawable.ic_sms, getString(R.string.message_setting), store.sosMessage().isEmpty()
-                ? getString(R.string.message_none) : store.sosMessage(), v -> editMessage());
+                        ? getString(R.string.message_none) : store.sosMessage(),
+                v -> editText(R.string.message_setting, R.string.message_help, store.sosMessage(),
+                        store::setSosMessage));
         Rows.add(card, R.drawable.ic_location, getString(R.string.updates_setting), updates(store.sosUpdateMinutes()),
                 v -> choose(R.string.updates_setting, UPDATES, store.sosUpdateMinutes(), this::updates,
                         store::setSosUpdateMinutes));
@@ -166,13 +176,15 @@ public class SettingsFragment extends Fragment {
         return minutes == 0 ? getString(R.string.updates_none) : getString(R.string.updates_every, minutes);
     }
 
-    private void editMessage() {
+    private void editText(int title, int help, String current, Consumer<String> save) {
         TextInputLayout layout = (TextInputLayout) getLayoutInflater().inflate(R.layout.dialog_message, null);
         TextInputEditText field = layout.findViewById(R.id.message);
-        field.setText(store.sosMessage());
-        new MaterialAlertDialogBuilder(host).setTitle(R.string.message_setting).setView(layout)
+        layout.setHint(title);
+        layout.setHelperText(getString(help));
+        field.setText(current);
+        new MaterialAlertDialogBuilder(host).setTitle(title).setView(layout)
                 .setPositiveButton(R.string.save, (d, w) -> {
-                    store.setSosMessage(String.valueOf(field.getText()));
+                    save.accept(String.valueOf(field.getText()));
                     build();
                 })
                 .setNegativeButton(R.string.cancel, null).show();
@@ -219,12 +231,44 @@ public class SettingsFragment extends Fragment {
     }
 
     private void confirmSignOut() {
-        new MaterialAlertDialogBuilder(host).setTitle(R.string.sign_out).setMessage(R.string.sign_out_text)
-                .setPositiveButton(R.string.sign_out, (d, w) -> {
-                    FirebaseAuth.getInstance().signOut();
-                    build();
-                })
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(host).setTitle(R.string.sign_out);
+        if (Live.isAlertRunning() || store.sosStartedAt() != 0 || store.session() != null) {
+            // Signing out removes the contacts, who would then never hear that the user is safe.
+            dialog.setMessage(R.string.sign_out_busy).setPositiveButton(R.string.ok, null).show();
+            return;
+        }
+        dialog.setMessage(R.string.sign_out_text)
+                .setPositiveButton(R.string.sign_out, (d, w) -> saveThenSignOut())
                 .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    /** Anything not backed up yet would be lost with the phone's copy, so upload it first. */
+    private void saveThenSignOut() {
+        if (!store.hasUnsyncedChanges()) {
+            signOut();
+            return;
+        }
+        host.toast(R.string.sign_out_saving);
+        AccountSync.withLimit(host, SIGN_OUT_LIMIT_MS, ok -> {
+            if (getView() == null) return;
+            if (ok && !store.hasUnsyncedChanges()) {
+                signOut();
+                return;
+            }
+            new MaterialAlertDialogBuilder(host).setTitle(R.string.sign_out_unsaved_title)
+                    .setMessage(R.string.sign_out_unsaved_text)
+                    .setPositiveButton(R.string.cancel, null)
+                    .setNegativeButton(R.string.sign_out_anyway, (d, w) -> signOut()).show();
+        });
+    }
+
+    private void signOut() {
+        AccountSync.signOut(host);
+        Live.dismissEnded();
+        host.startActivities(new Intent[]{
+                new Intent(host, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK),
+                new Intent(host, LoginActivity.class)});
     }
 
     private void confirmErase() {
@@ -234,11 +278,10 @@ public class SettingsFragment extends Fragment {
     }
 
     private void eraseAndRestart() {
-        FirebaseAuth.getInstance().signOut();
+        AccountSync.signOut(host);
         com.example.girlssafety.sos.GuardService.abandon(host);
         store.clearAll();
         AppCompatDelegate.setDefaultNightMode(store.theme());
-        ContactSync.clearOfflineCopy();
         startActivity(new Intent(host, OnboardingActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
         host.finish();
@@ -262,15 +305,13 @@ public class SettingsFragment extends Fragment {
             }
             confirm.setEnabled(false);
             user.reauthenticate(EmailAuthProvider.getCredential(user.getEmail(), value))
-                    .onSuccessTask(done -> ContactSync.deleteCloudCopy())
+                    .onSuccessTask(done -> AccountSync.deleteCloudCopy())
                     .onSuccessTask(done -> user.delete())
                     .addOnCompleteListener(host, task -> {
                         confirm.setEnabled(true);
                         if (task.isSuccessful()) {
                             dialog.dismiss();
-                            FirebaseAuth.getInstance().signOut();
-                            store.setSyncedUid(null);
-                            ContactSync.clearOfflineCopy();
+                            AccountSync.detach(host);
                             host.toast(R.string.account_deleted);
                             build();
                         } else {

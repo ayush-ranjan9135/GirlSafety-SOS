@@ -18,7 +18,7 @@ Policy details checked on 23 December 2026. Check them again before you submit.
       keyAlias=girlssafety
       keyPassword=...
       ```
-- [ ] **Deploy `firestore.rules`**: `firebase deploy --only firestore:rules`. The live rules could not be checked from
+- [ ] **Do every step in [Firebase setup](FIREBASE_SETUP.md)**: rules, reset page and reset email. The live rules could not be checked from
       this repo. If they are still in test mode, anyone can read everyone's contacts.
 - [ ] In the Google Cloud console, restrict the Firebase API key to your app ID and signing certificate.
 - [ ] In Firebase Authentication, turn on email enumeration protection. Consider App Check for Firestore.
@@ -30,7 +30,7 @@ Policy details checked on 23 December 2026. Check them again before you submit.
 | Declaration | What to say |
 |---|---|
 | SMS permissions | Core use: *Physical safety / emergency alerts to send SMS*. Only `SEND_SMS` is requested. This is an exception that Google reviews and can refuse. |
-| AccessibilityService | Not an accessibility tool. Used to detect four presses of Volume Up. Needs a short video of the disclosure and consent. **This is the most likely reason for rejection.** If refused, remove `SafetyAccessibilityService`; the tile, shortcut and in-app keys still work. |
+| AccessibilityService | Not an accessibility tool. Used to detect five presses of Volume Up. Needs a short video of the disclosure and consent. **This is the most likely reason for rejection.** If refused, remove `SafetyAccessibilityService`; the tile, shortcut and in-app keys still work. |
 | Foreground service, location | SOS, check-in timer and location share. Started by the user, visible in a notification, stops when finished. Needs a video. |
 | Background location | The app does not request `ACCESS_BACKGROUND_LOCATION`. A missed check-in alert uses location from a service the user started. |
 
@@ -39,9 +39,10 @@ Policy details checked on 23 December 2026. Check them again before you submit.
 | Data | Collected | Shared | Notes |
 |---|---|---|---|
 | Email address | Yes, optional | No | Account management |
-| Contacts (names, numbers) | Yes, optional | No | Only with an account |
-| Name, precise location | No | Sent by SMS at the user's request | Not sent to the developer. Check Google's current wording on user-initiated transfers. |
-| Health info | No | Sent by SMS only after opt-in | Same |
+| Contacts (names, numbers, relationship) | Yes, optional | No | Only with an account |
+| Name, app settings, SOS history (no places) | Yes, optional | Name is sent by SMS at the user's request | Only with an account |
+| Precise location | No | Sent by SMS at the user's request | Not sent to the developer. Check Google's current wording on user-initiated transfers. |
+| Health info (blood group, medical notes) | Yes, optional | Sent by SMS only after opt-in | Only with an account, if filled in |
 
 Encrypted in transit: yes for Firebase, **no for SMS**. Deletion: in the app and through your web page.
 
@@ -62,7 +63,7 @@ Encrypted in transit: yes for Firebase, **no for SMS**. Deletion: in the app and
 > - Helplines for India, and nearby police stations and hospitals in your maps app
 > - English and Hindi
 >
-> No ads. No account needed. Your medical details stay on your phone unless you choose to add them to an SOS.
+> No ads. No account needed. Your medical details reach your contacts only if you choose to add them to an SOS.
 >
 > Girls Safety does not contact the police and cannot guarantee that help arrives. It needs mobile signal and a SIM that
 > can send SMS. Operator charges apply. In danger, call 112.
@@ -75,12 +76,12 @@ contacts. To refresh them, run the unit tests and copy from `app/build/screens/s
 ## Tested without a phone
 
 `./gradlew testDebugUnitTest` runs the real service and screens on the computer: countdown, cancel, alert text,
-late location, retry, permission granted mid-alert, missed check-in and app update. For the volume keys: four slow
+late location, retry, permission granted mid-alert, missed check-in and app update. For the volume keys: five slow
 and fast presses, extra presses during an alert, and long or duplicate contact lists. It also opens every screen in
 English, Hindi with dark theme, and on a small phone with large text. No real SMS, GPS or operator is involved.
 
-Checked on an Android 16 emulator on 23 December 2026 with real key events, app in the background: 3 presses do
-nothing; 4 presses text every contact, also after the app process was killed and on a PIN-locked screen; more presses send
+Checked on an Android 16 emulator on 23 December 2026 with real key events, app in the background, **when the trigger
+was still 4 presses. Repeat this with the current 5 presses**: 3 presses did nothing; 4 presses texted every contact, also after the app process was killed and on a PIN-locked screen; more presses send
 nothing extra; Cancel sends nothing; with the screen fully off nothing happens.
 
 ## Test on real phones first

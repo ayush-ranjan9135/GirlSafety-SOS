@@ -1,12 +1,12 @@
 package com.example.girlssafety.sos;
 
 /**
- * Recognises four presses with less than two seconds between one press and the next, the timing the app has
- * had since version 1. People press slowly with a phone in a pocket or with shaking hands, so do not tighten it.
+ * Recognises five presses with less than two seconds between one press and the next, the gap the app has
+ * allowed since version 1. People press slowly with a phone in a pocket or with shaking hands, so do not tighten it.
  * Accidental triggers are handled by the short countdown instead.
  */
 public final class PressDetector {
-    public static final int PRESSES = 4;
+    public static final int PRESSES = 5;
     public static final long MAX_GAP_MS = 2000;
 
     private int count;

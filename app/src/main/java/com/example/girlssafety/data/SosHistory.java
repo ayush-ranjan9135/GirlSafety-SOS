@@ -7,7 +7,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The last SOS activations, newest first. Kept on this phone only, without locations. */
+/** The last SOS activations, newest first. Backed up with the account, always without locations. */
 public final class SosHistory {
     public static final int MAX = 20;
 

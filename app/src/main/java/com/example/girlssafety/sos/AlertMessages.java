@@ -11,22 +11,38 @@ import java.util.Locale;
  * one accented letter or emoji would halve the length of each SMS part.
  */
 public final class AlertMessages {
+    /** Used until the user writes their own. */
+    public static final String DEFAULT_CONDITION = "I am in an emergency and need help.";
+
     private AlertMessages() {
     }
 
-    public static String sos(String name, String missedCheckInNote, Fix fix, long now, String medical,
-                             String ownWords) {
-        StringBuilder text = new StringBuilder("SOS! ").append(who(name));
+    /**
+     * The alert for one person.
+     *
+     * @param to the name the user saved for this person; may be empty
+     * @param missedCheckInNote the plan of a missed check-in, or null for an SOS raised by the user
+     * @param condition what is wrong in the user's words, or empty for the standard sentence
+     */
+    public static String sos(String to, String name, String missedCheckInNote, Fix fix, long now, String medical,
+                             String condition, String ownWords) {
+        StringBuilder text = new StringBuilder("EMERGENCY ALERT - GIRLS SAFETY\n").append(greeting(to)).append('\n');
         if (missedCheckInNote == null) {
-            text.append(" needs help. This is an emergency.");
-            if (!ownWords.isEmpty()) text.append('\n').append(ownWords);
+            text.append(who(name)).append(" may need immediate assistance.\nEmergency condition: ")
+                    .append(condition.isEmpty() ? DEFAULT_CONDITION : condition);
+            if (!ownWords.isEmpty()) text.append("\nMessage: ").append(ownWords);
         } else {
-            text.append(" did not check in on time and may need help.");
-            if (!missedCheckInNote.isEmpty()) text.append(" Plan: ").append(missedCheckInNote).append('.');
+            text.append(who(name)).append(" did not check in on time and may need help.");
+            if (!missedCheckInNote.isEmpty()) text.append("\nPlan: ").append(missedCheckInNote);
         }
-        text.append('\n').append(location(fix, now)).append("\nCall them now. If no answer, call the police.");
+        text.append('\n').append(location(fix, now))
+                .append("\nPlease call me now and help if you can. If I do not answer, call the police.");
         if (medical != null && !medical.isEmpty()) text.append("\nMedical: ").append(medical);
-        return text.toString();
+        return text.append("\nSent automatically by Girls Safety.").toString();
+    }
+
+    private static String greeting(String to) {
+        return to == null || to.trim().isEmpty() ? "Hello," : "Hello " + to.trim() + ",";
     }
 
     public static String sosUpdate(String name, Fix fix, long now) {
@@ -75,13 +91,13 @@ public final class AlertMessages {
     /** States the age of an old position instead of passing it off as current. */
     static String location(Fix fix, long now) {
         if (fix == null) return "Location not available.";
-        String link = String.format(Locale.US, "https://www.google.com/maps?q=%.5f,%.5f",
+        String link = String.format(Locale.US, "https://maps.google.com/?q=%.5f,%.5f",
                 fix.latitude, fix.longitude);
         String detail = clock(fix.timeMs);
         if (fix.accuracyMeters > 0) {
             detail = "within " + Math.max(1, Math.round(fix.accuracyMeters)) + " m, " + detail;
         }
-        if (fix.isFresh(now)) return "Location: " + link + " (" + detail + ")";
+        if (fix.isFresh(now)) return "Current location: " + link + " (" + detail + ")";
         return "Last known location, " + age(now - fix.timeMs) + " old: " + link + " (" + detail + ")";
     }
 

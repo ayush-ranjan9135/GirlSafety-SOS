@@ -21,7 +21,7 @@ import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.girlssafety.Contact;
-import com.example.girlssafety.data.ContactSync;
+import com.example.girlssafety.data.AccountSync;
 import com.example.girlssafety.data.Fix;
 import com.example.girlssafety.data.Locator;
 import com.example.girlssafety.data.SafetySession;
@@ -29,6 +29,7 @@ import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.tools.SirenPlayer;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Runs the SOS alert, check-in timers and location shares. Every trigger (button, volume keys, tile,
@@ -61,6 +62,8 @@ public class GuardService extends Service {
     private static final long LATE_LOCATION_PAUSE_MS = 15_000;
     /** About half an hour of looking. Indoors, a first GPS position can take many minutes. */
     private static final int LATE_LOCATION_TRIES = 24;
+    /** A position less accurate than this is sent, but a better one is still looked for. */
+    private static final float USEFUL_METERS = 100;
     private static final int MAX_UPDATES = 12;
     private static final long EXTEND_MS = 15 * 60_000L;
     private static final long WAKE_LOCK_MS = 13 * 60 * 60_000L;
@@ -296,8 +299,13 @@ public class GuardService extends Service {
     private void beginCountdown(String startedBy) {
         if (Live.isAlertRunning()) return;
         if (store.sosStartedAt() != 0) {
-            restore();
-            return;
+            long bootedAt = System.currentTimeMillis() - SystemClock.elapsedRealtime();
+            if (store.sosStartedAt() >= bootedAt) {
+                restore();
+                return;
+            }
+            // A phone restart ended that SOS long ago. This is a new emergency and must text everyone again.
+            store.setSosStartedAt(0);
         }
         Live.resetAlert();
         source = startedBy == null ? SOURCE_BUTTON : startedBy;
@@ -357,7 +365,7 @@ public class GuardService extends Service {
         if (Live.phase != Live.Phase.LOCATING) return;
         List<Contact> contacts = store.contacts();
         if (contacts.isEmpty()) {
-            ContactSync.fetchForAlert(this, LOCATION_WAIT_MS, cloud -> sendAlert(missedNote, fix, cloud));
+            AccountSync.fetchForAlert(this, LOCATION_WAIT_MS, cloud -> sendAlert(missedNote, fix, cloud));
         } else {
             sendAlert(missedNote, fix, contacts);
         }
@@ -369,8 +377,9 @@ public class GuardService extends Service {
         Live.phase = Live.Phase.ACTIVE;
         Live.problem = Live.Problem.NONE;
         Live.fix = fix;
-        Live.alertText = AlertMessages.sos(store.name(), missedNote, fix, now, store.medicalForAlert(),
-                store.sosMessage());
+        Function<Contact, String> text = person -> AlertMessages.sos(person.getName(), store.name(), missedNote, fix,
+                now, store.medicalForAlert(), store.sosCondition(), store.sosMessage());
+        Live.alertText = text.apply(new Contact(""));
         store.setSosSent();
         if (!retrying) store.addHistory(source, false, contacts.size());
         retrying = false;
@@ -379,25 +388,29 @@ public class GuardService extends Service {
         } else if (!canSendSms(this)) {
             Live.problem = Live.Problem.NO_SMS_PERMISSION;
         } else {
-            Live.alert = SmsSender.send(this, contacts, Live.alertText, true);
-            if (!Fix.isFresh(fix, now)) {
-                findLateLocation(LATE_LOCATION_TRIES);
-            }
+            Live.alert = SmsSender.send(this, contacts, text, true);
+            if (!isUseful(fix)) findLateLocation(LATE_LOCATION_TRIES);
             scheduleAlertUpdate();
         }
         refresh();
     }
 
-    /** The alert went out without a current position: keep looking and follow up as soon as there is one. */
+    /** The alert went out without a current, usable position: keep looking and follow up as soon as there is one. */
     private void findLateLocation(int triesLeft) {
         Locator.locate(this, LATE_LOCATION_WAIT_MS, fix -> {
             if (Live.phase != Live.Phase.ACTIVE || Live.updatesSent > 0) return;
-            if (Fix.isFresh(fix, System.currentTimeMillis())) {
+            if (isUseful(fix)) {
                 sendAlertUpdate(fix);
             } else if (triesLeft > 1) {
                 postAlert(() -> findLateLocation(triesLeft - 1), LATE_LOCATION_PAUSE_MS);
             }
         });
+    }
+
+    /** Current, and close enough to find someone. With only approximate location allowed it cannot get any closer. */
+    private boolean isUseful(Fix fix) {
+        return Fix.isFresh(fix, System.currentTimeMillis())
+                && (fix.isWithin(USEFUL_METERS) || !Locator.hasPrecisePermission(this));
     }
 
     private void retryAlert() {

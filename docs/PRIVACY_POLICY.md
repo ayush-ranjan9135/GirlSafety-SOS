@@ -7,7 +7,7 @@ Effective date: [date]. Developer: [name]. Contact: [support email].
 
 ## What stays on your phone
 
-Your name, medical details, trusted contacts and settings are stored inside the app. Android backup is turned off for
+Without an account, your name, medical details, trusted contacts and settings are stored only inside the app. Android backup is turned off for
 this data. You can erase it in **Settings > Erase app data**.
 
 ## What is sent to your trusted contacts
@@ -25,9 +25,10 @@ copies remain on your phone and on your contacts' phones.
 
 ## What is stored online
 
-Only if you create an account. We store your email address, and the names and phone numbers of your trusted contacts, in
-Google Firebase (Authentication and Cloud Firestore) as a backup. Only your account can read that list. We never upload
-your location or medical details.
+Only if you create an account. We store your email address, your trusted contacts (name, phone number, relationship), your
+name, your medical details if you filled them in, your settings and your SOS history (time and result, never the place) in
+Google Firebase (Authentication and Cloud Firestore). The app lets only your account read them. We never upload your
+location. Signing out removes this data from the phone and keeps the online copy.
 
 ## Location
 
@@ -36,7 +37,7 @@ timer or share this continues while the app is not on screen, and a notification
 
 ## Accessibility service
 
-If you turn on Volume key SOS, the app receives key presses from Android so it can count four quick presses of Volume
+If you turn on Volume key SOS, the app receives key presses from Android so it can count five quick presses of Volume
 Up. It does not store or share key presses, and it cannot read your screen.
 
 ## Other companies
@@ -46,7 +47,7 @@ when you choose them and follow their own policies. The app has no ads, no analy
 
 ## Deleting your data
 
-**Settings > Delete account** permanently deletes your account and its backup. You can also ask at
+**Settings > Delete account** permanently deletes your account and everything saved in it. You can also ask at
 [account deletion web page] or [support email]. Texts already sent cannot be recalled.
 
 ## Children

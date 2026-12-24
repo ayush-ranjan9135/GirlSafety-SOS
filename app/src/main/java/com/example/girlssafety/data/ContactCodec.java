@@ -20,7 +20,9 @@ public final class ContactCodec {
         JSONArray array = new JSONArray();
         try {
             for (Contact c : contacts) {
-                array.put(new JSONObject().put("name", c.getName()).put("phone", c.getPhoneNumber()));
+                array.put(new JSONObject().put("id", c.getId()).put("name", c.getName())
+                        .put("phone", c.getPhoneNumber()).put("relationship", c.getRelationship())
+                        .put("createdAt", c.getCreatedAt()).put("updatedAt", c.getUpdatedAt()));
             }
         } catch (JSONException e) {
             throw new IllegalStateException(e);
@@ -35,7 +37,8 @@ public final class ContactCodec {
             JSONArray array = new JSONArray(json);
             for (int i = 0; i < array.length(); i++) {
                 JSONObject o = array.getJSONObject(i);
-                out.add(new Contact(o.optString("name"), o.optString("phone")));
+                out.add(new Contact(o.optString("id"), o.optString("name"), o.optString("phone"),
+                        o.optString("relationship"), o.optLong("createdAt"), o.optLong("updatedAt")));
             }
         } catch (JSONException e) {
             out.clear();
@@ -45,7 +48,7 @@ public final class ContactCodec {
 
     /**
      * "contacts" stays a plain list of numbers, the format version 1 reads and writes.
-     * "people" adds the names.
+     * "people" holds the full contacts. The first one is the primary contact.
      */
     public static Map<String, Object> toCloud(List<Contact> contacts) {
         List<String> numbers = new ArrayList<>();
@@ -53,8 +56,13 @@ public final class ContactCodec {
         for (Contact c : contacts) {
             numbers.add(c.getPhoneNumber());
             Map<String, Object> person = new HashMap<>();
+            person.put("id", c.getId());
             person.put("name", c.getName());
             person.put("phone", c.getPhoneNumber());
+            person.put("relationship", c.getRelationship());
+            person.put("isPrimary", people.isEmpty());
+            person.put("createdAt", c.getCreatedAt());
+            person.put("updatedAt", c.getUpdatedAt());
             people.add(person);
         }
         Map<String, Object> data = new HashMap<>();
@@ -69,21 +77,28 @@ public final class ContactCodec {
         for (Object item : (List<?>) numbers) {
             if (!(item instanceof String) || ((String) item).trim().isEmpty()) continue;
             String phone = (String) item;
-            String name = "";
+            Contact contact = new Contact(phone);
             if (people instanceof List) {
                 for (Object p : (List<?>) people) {
                     if (!(p instanceof Map)) continue;
-                    Object personPhone = ((Map<?, ?>) p).get("phone");
-                    Object personName = ((Map<?, ?>) p).get("name");
-                    if (personPhone instanceof String && personName instanceof String
-                            && PhoneNumbers.same((String) personPhone, phone)) {
-                        name = (String) personName;
-                    }
+                    Map<?, ?> person = (Map<?, ?>) p;
+                    if (!PhoneNumbers.same(text(person.get("phone")), phone)) continue;
+                    contact = new Contact(text(person.get("id")), text(person.get("name")), phone,
+                            text(person.get("relationship")), number(person.get("createdAt")),
+                            number(person.get("updatedAt")));
                 }
             }
-            out.add(new Contact(name, phone));
+            out.add(contact);
         }
         return out;
+    }
+
+    private static String text(Object value) {
+        return value instanceof String ? (String) value : "";
+    }
+
+    private static long number(Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : 0;
     }
 
     /** Union by phone number; entries in {@code first} win. */

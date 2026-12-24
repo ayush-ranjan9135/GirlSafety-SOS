@@ -98,4 +98,31 @@ public class ContactDataTest {
         assertFalse(fix.isFresh(Fix.FRESH_MS + 1));
         assertFalse(Fix.isFresh(null, 0));
     }
+
+    @Test
+    public void allContactFieldsSurviveStorageAndCloud() {
+        Contact mother = new Contact("id1", "Meera", "+919876543210", "mother", 5, 9);
+        List<Contact> list = Arrays.asList(mother, new Contact("id2", "Rahul", "9876543211", "", 6, 6));
+        Map<String, Object> data = ContactCodec.toCloud(list);
+        assertEquals(true, ((Map<?, ?>) ((List<?>) data.get("people")).get(0)).get("isPrimary"));
+        assertEquals(false, ((Map<?, ?>) ((List<?>) data.get("people")).get(1)).get("isPrimary"));
+        String json = ContactCodec.toJson(list);
+        assertEquals(json, ContactCodec.toJson(ContactCodec.fromCloud(data.get("contacts"), data.get("people"))));
+        assertEquals(json, ContactCodec.toJson(ContactCodec.fromJson(json)));
+        assertEquals("mother", ContactCodec.fromJson(json).get(0).getRelationship());
+    }
+
+    @Test
+    public void currentAndExactPositionsAreBetter() {
+        long now = 1_000_000_000;
+        Fix exact = new Fix(1, 1, 10, now);
+        Fix rough = new Fix(1, 1, 900, now);
+        Fix old = new Fix(1, 1, 5, now - 3_600_000);
+        Fix older = new Fix(1, 1, 3, now - 7_200_000);
+        assertEquals(exact, Fix.better(rough, exact, now));
+        assertEquals(rough, Fix.better(old, rough, now));
+        assertEquals(old, Fix.better(older, old, now));
+        assertEquals(rough, Fix.better(null, rough, now));
+        assertNull(Fix.better(null, null, now));
+    }
 }

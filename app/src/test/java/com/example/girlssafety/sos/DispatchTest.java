@@ -16,7 +16,7 @@ public class DispatchTest {
 
     @Before
     public void setUp() {
-        dispatch = new Dispatch(1, "text", Arrays.asList(new Contact("1234567"), new Contact("7654321")));
+        dispatch = new Dispatch(1, person -> "text", Arrays.asList(new Contact("1234567"), new Contact("7654321")));
         first = dispatch.recipients.get(0);
         first.begin(2);
     }

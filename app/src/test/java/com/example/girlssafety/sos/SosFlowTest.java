@@ -59,7 +59,7 @@ public class SosFlowTest {
         store = new SafetyStore(app);
         store.clearAll();
         store.saveProfile("Priya", "", "", false);
-        store.saveContacts(Arrays.asList(new Contact("Maa", "9876543210"), new Contact("Asha", "9876543211")), false);
+        store.saveContacts(Arrays.asList(new Contact("Maa", "9876543210"), new Contact("Asha", "9876543211")));
         shadowOf(app).grantPermissions(Manifest.permission.SEND_SMS, Manifest.permission.ACCESS_FINE_LOCATION);
         ShadowSubscriptionManager.setDefaultSmsSubscriptionId(1);
         Live.resetAlert();
@@ -70,6 +70,10 @@ public class SosFlowTest {
     public void tearDown() {
         if (service != null) service.destroy();
         Live.resetAlert();
+    }
+
+    private static String text(int person) {
+        return Live.alert.recipients.get(person).text;
     }
 
     private void send(String action) {
@@ -88,12 +92,16 @@ public class SosFlowTest {
     }
 
     private void gps(double latitude, double longitude) {
+        gps(latitude, longitude, 12);
+    }
+
+    private void gps(double latitude, double longitude, float accuracy) {
         LocationManager manager = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
         shadowOf(manager).setProviderEnabled(LocationManager.GPS_PROVIDER, true);
         Location location = new Location(LocationManager.GPS_PROVIDER);
         location.setLatitude(latitude);
         location.setLongitude(longitude);
-        location.setAccuracy(12);
+        location.setAccuracy(accuracy);
         location.setTime(System.currentTimeMillis());
         location.setElapsedRealtimeNanos(android.os.SystemClock.elapsedRealtimeNanos());
         shadowOf(manager).simulateLocation(location);
@@ -129,12 +137,12 @@ public class SosFlowTest {
     }
 
     @Test
-    public void fourVolumePressesFromAnotherAppTextEveryone() throws Exception {
+    public void fiveVolumePressesFromAnotherAppTextEveryone() throws Exception {
         gps(12.97160, 77.59460);
         store.setSosMessage("Check the hostel");
         ServiceController<SafetyAccessibilityService> keys =
                 Robolectric.buildService(SafetyAccessibilityService.class).create();
-        pressVolumeUp(keys, 3, 1500);
+        pressVolumeUp(keys, 4, 1500);
         assertNull(nextServiceStart());
         pressVolumeUp(keys, 1, 0);
         Intent trigger = nextServiceStart();
@@ -148,8 +156,8 @@ public class SosFlowTest {
         pass(1);
         assertEquals(Live.Phase.ACTIVE, Live.phase);
         assertEquals(2, Live.alert.recipients.size());
-        assertTrue(Live.alert.text, Live.alert.text.contains("Check the hostel"));
-        assertTrue(Live.alert.text, Live.alert.text.contains("https://www.google.com/maps?q=12.97160,77.59460"));
+        assertTrue(text(0), text(0).contains("Check the hostel"));
+        assertTrue(text(0), text(0).contains("https://maps.google.com/?q=12.97160,77.59460"));
 
         // Someone in panic keeps pressing.
         Dispatch first = Live.alert;
@@ -187,7 +195,7 @@ public class SosFlowTest {
         List<Contact> many = new ArrayList<>();
         for (int i = 0; i < 25; i++) many.add(new Contact("P" + i, "98765400" + (10 + i)));
         many.add(new Contact("Same as P0", "+91 98765 40010"));
-        store.saveContacts(many, false);
+        store.saveContacts(many);
         send(GuardService.ACTION_TRIGGER);
         pass(5);
         pass(9);
@@ -205,10 +213,33 @@ public class SosFlowTest {
         Intent tell = new Intent(app, GuardService.class).setAction("situation").putExtra("value", "FOLLOWED");
         send(tell);
         Dispatch first = Live.situationDispatch;
-        assertTrue(first.text, first.text.contains("Priya is being followed"));
+        assertTrue(first.recipients.get(0).text, first.recipients.get(0).text.contains("Priya is being followed"));
         assertEquals(2, first.recipients.size());
         send(tell);
         assertSame(first, Live.situationDispatch);
+    }
+
+    @Test
+    public void anSosFromBeforeAPhoneRestartDoesNotBlockANewOne() {
+        store.setSosStartedAt(System.currentTimeMillis() - SystemClock.elapsedRealtime() - 60_000);
+        store.setSosSent();
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertNotNull("everyone is texted again", Live.alert);
+        assertEquals(2, Live.alert.recipients.size());
+    }
+
+    @Test
+    public void anSosFromBeforeTheProcessWasKilledIsNotSentTwice() {
+        store.setSosStartedAt(System.currentTimeMillis());
+        store.setSosSent();
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertNull(Live.alert);
     }
 
     @Test
@@ -238,8 +269,8 @@ public class SosFlowTest {
         pass(9);
         assertEquals(Live.Phase.ACTIVE, Live.phase);
         assertEquals(2, Live.alert.recipients.size());
-        assertTrue(Live.alert.text, Live.alert.text.contains("Priya needs help"));
-        assertTrue(Live.alert.text, Live.alert.text.contains("q=12.97160,77.59460"));
+        assertTrue(text(0), text(0).contains("Priya may need immediate assistance"));
+        assertTrue(text(0), text(0).contains("q=12.97160,77.59460"));
         for (Dispatch.Recipient r : Live.alert.recipients) assertEquals(Dispatch.Status.SENDING, r.status);
         // Handed to the phone is not the same as delivered, and must not be shown as such.
         assertEquals(0, Live.alert.reachedNetwork());
@@ -254,7 +285,7 @@ public class SosFlowTest {
         pass(5);
         pass(9);
         assertEquals(Live.Phase.ACTIVE, Live.phase);
-        assertTrue(Live.alert.text, Live.alert.text.contains("Location not available"));
+        assertTrue(text(0), text(0).contains("Location not available"));
         assertEquals(0, Live.updatesSent);
         // The first search ends empty; a position found during a later one must still be sent.
         pass(73);
@@ -314,7 +345,7 @@ public class SosFlowTest {
         send(GuardService.ACTION_SAFE);
         assertEquals(Live.Phase.ENDED, Live.phase);
         assertEquals(0, store.sosStartedAt());
-        assertTrue(Live.allClear.text, Live.allClear.text.contains("safe"));
+        assertTrue(Live.allClear.recipients.get(0).text, Live.allClear.recipients.get(0).text.contains("safe"));
     }
 
     @Test
@@ -333,8 +364,8 @@ public class SosFlowTest {
         pass(121);
         pass(9);
         assertEquals(Live.Phase.ACTIVE, Live.phase);
-        assertTrue(Live.alert.text, Live.alert.text.contains("did not check in"));
-        assertTrue(Live.alert.text, Live.alert.text.contains("Cab home"));
+        assertTrue(text(0), text(0).contains("did not check in"));
+        assertTrue(text(0), text(0).contains("Cab home"));
         assertNull(store.session());
     }
 
@@ -362,11 +393,50 @@ public class SosFlowTest {
 
     @Test
     public void withoutContactsTheScreenSaysNothingWasSent() {
-        store.saveContacts(Collections.emptyList(), false);
+        store.saveContacts(Collections.emptyList());
         send(GuardService.ACTION_TRIGGER);
         pass(5);
         pass(20);
         assertEquals(Live.Problem.NO_CONTACTS, Live.problem);
         assertNull(Live.alert);
+    }
+
+    @Test
+    public void everyContactIsGreetedByName() {
+        store.setSosCondition("Someone is following me");
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertTrue(text(0), text(0).contains("Hello Maa,"));
+        assertTrue(text(1), text(1).contains("Hello Asha,"));
+        for (int i = 0; i < 2; i++) assertTrue(text(i).contains("Emergency condition: Someone is following me"));
+    }
+
+    @Test
+    public void aRoughPositionIsSentAndABetterOneFollows() {
+        gps(12.97, 77.59, 900);
+        send(GuardService.ACTION_TRIGGER);
+        gps(12.97, 77.59, 900);
+        pass(5);
+        assertEquals("still looking for a better one", Live.Phase.LOCATING, Live.phase);
+        pass(9);
+        assertTrue(text(0), text(0).contains("within 900 m"));
+        assertEquals(0, Live.updatesSent);
+        pass(20);
+        gps(12.97160, 77.59460, 15);
+        pass(70);
+        assertEquals(1, Live.updatesSent);
+        assertEquals(15, Live.fix.accuracyMeters, 0);
+    }
+
+    @Test
+    public void withLocationSwitchedOffTheAlertStillGoesOut() {
+        LocationManager manager = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
+        shadowOf(manager).setLocationEnabled(false);
+        send(GuardService.ACTION_TRIGGER);
+        pass(5);
+        pass(9);
+        assertEquals(2, Live.alert.recipients.size());
+        assertTrue(text(0), text(0).contains("Location not available."));
     }
 }
