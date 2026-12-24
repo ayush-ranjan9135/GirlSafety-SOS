@@ -19,7 +19,8 @@
 - **What is happening**: during an SOS, one tap tells contacts you are being followed, attacked and so on. You can also add your own words to every SOS.
 - **SOS history** on the phone.
 - **Quick Settings tile and app shortcut** to start an SOS from outside the app.
-- **Check-in timer**: if you do not check in, your contacts get an SOS with your location and plan.
+- **Check-in timer**: if you do not check in, your contacts get an SOS with your location and plan. Can be paused, extended or cancelled.
+- **Journey**: say where you are going and when you arrive. If you do not confirm, your contacts get a text that your arrival is not confirmed, with your latest location. It is not an SOS unless you choose that.
 - **Location sharing** by SMS for a set time, with the people you choose. Contacts need no app and no internet.
 - **Live map link** (optional, needs an account): opens in any browser and moves with you until you stop. In an SOS, contacts can press "I have seen this" and you see who did. Off for SOS until you turn it on.
 - **Fake call, siren, flashlight, helplines and official complaint sites (India), nearby help, safety guide.**

@@ -21,6 +21,7 @@ import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.girlssafety.Contact;
+import com.example.girlssafety.R;
 import com.example.girlssafety.data.AccountSync;
 import com.example.girlssafety.data.Fix;
 import com.example.girlssafety.data.LiveShare;
@@ -49,6 +50,10 @@ public class GuardService extends Service {
     static final String ACTION_SESSION_START = "session_start";
     static final String ACTION_SESSION_EXTEND = "session_extend";
     static final String ACTION_SESSION_STOP = "session_stop";
+    static final String ACTION_SESSION_CANCEL = "session_cancel";
+    /** "I'm OK" on the way, which is not the same as having arrived. */
+    static final String ACTION_SESSION_OK = "session_ok";
+    static final String ACTION_SESSION_PAUSE = "session_pause";
     static final String ACTION_RESUME = "resume";
 
     private static final String ACTION_SITUATION = "situation";
@@ -72,7 +77,9 @@ public class GuardService extends Service {
     /** A live map ends by itself after this, even if nobody ends the SOS. */
     private static final long ALERT_MAP_MS = 8 * 60 * 60_000L;
     /** A check-in map must outlast the timer, the grace period and the start of the SOS that follows. */
-    private static final long CHECK_IN_MAP_EXTRA_MS = SafetySession.GRACE_MS + 60_000L;
+    private static final long CHECK_IN_MAP_EXTRA_MS = 60_000L;
+    /** The user is reminded once more this long before anyone is told. */
+    private static final long LAST_REMINDER_MS = 60_000L;
     private static final long MAP_START_WAIT_MS = 8_000;
     private static final int FALLBACK_INTERVAL_MINUTES = 15;
     private static final long WAKE_LOCK_MS = 13 * 60 * 60_000L;
@@ -86,6 +93,7 @@ public class GuardService extends Service {
     private PowerManager.WakeLock wakeLock;
     private boolean updatesScheduled;
     private boolean sessionScheduled;
+    private boolean tellingMissed;
     private String source = SOURCE_BUTTON;
     /** Position found while the countdown was running, so the alert need not wait for one. */
     private Fix early;
@@ -137,6 +145,19 @@ public class GuardService extends Service {
         start(context, ACTION_SESSION_STOP);
     }
 
+    public static void cancelSession(Context context) {
+        start(context, ACTION_SESSION_CANCEL);
+    }
+
+    public static void answerCheck(Context context) {
+        start(context, ACTION_SESSION_OK);
+    }
+
+    /** Pauses a check-in timer, or continues a paused one. */
+    public static void pauseSession(Context context) {
+        start(context, ACTION_SESSION_PAUSE);
+    }
+
     /** Stops everything without texting anyone. Used when the user erases the app's data. */
     public static void abandon(Context context) {
         SirenPlayer.stop(context);
@@ -158,10 +179,10 @@ public class GuardService extends Service {
         SafetyStore store = new SafetyStore(context);
         if (running || (store.sosStartedAt() == 0 && store.session() == null)) return true;
         SafetySession session = store.session();
-        if (askFirst && session != null && session.type == SafetySession.CHECK_IN
+        if (askFirst && session != null && session.isTimed()
                 && session.isOverdue(System.currentTimeMillis())) {
             // The user just opened the app, so ask before alerting anyone.
-            session.endsAt = System.currentTimeMillis();
+            session.askAgainAt(System.currentTimeMillis());
             store.saveSession(session);
         }
         return start(context, ACTION_RESUME);
@@ -228,7 +249,16 @@ public class GuardService extends Service {
                 extend();
                 break;
             case ACTION_SESSION_STOP:
-                finishSession();
+                finishSession(false);
+                break;
+            case ACTION_SESSION_CANCEL:
+                finishSession(true);
+                break;
+            case ACTION_SESSION_OK:
+                answerCheck();
+                break;
+            case ACTION_SESSION_PAUSE:
+                pause();
                 break;
             default:
                 break;
@@ -311,6 +341,8 @@ public class GuardService extends Service {
         if (Live.phase == Live.Phase.ACTIVE && !updatesScheduled) scheduleAlertUpdate();
         if (store.session() != null && !sessionScheduled) scheduleSession();
         restoreMaps();
+        SafetySession session = store.session();
+        if (session != null && session.missedAt != 0 && !session.missedTold) tellNotConfirmed();
     }
 
     // SOS alert
@@ -539,7 +571,10 @@ public class GuardService extends Service {
             Live.sessionFix = fix;
             String text = session.type == SafetySession.SHARE
                     ? AlertMessages.shareStarted(store.name(), fix, now, session.endsAt)
-                    : AlertMessages.checkInStarted(store.name(), session.note, fix, now, session.endsAt);
+                    : session.type == SafetySession.JOURNEY
+                    ? AlertMessages.journeyStarted(store.name(), session, fix, now, session.endsAt + session.graceMs)
+                    : AlertMessages.checkInStarted(store.name(), session.note, fix, now,
+                            session.endsAt + session.graceMs);
             if (!session.liveMap) {
                 Live.sessionDispatch = SmsSender.send(this, session.chosenFrom(store.contacts()), text, true);
                 return;
@@ -578,18 +613,26 @@ public class GuardService extends Service {
     }
 
     private static long mapEnd(SafetySession session) {
-        return session.endsAt + (session.type == SafetySession.CHECK_IN ? CHECK_IN_MAP_EXTRA_MS : 0);
+        if (session.missedAt != 0) return session.dueAt();
+        return session.endsAt + (session.isTimed() ? session.graceMs + CHECK_IN_MAP_EXTRA_MS : 0);
     }
 
     private void scheduleSession() {
         handler.removeCallbacksAndMessages(sessionTimers);
-        handler.removeCallbacks(sessionDue);
         SafetySession session = store.session();
         sessionScheduled = session != null;
         if (session == null) return;
-        handler.postDelayed(sessionDue, Math.max(0, session.endsAt - System.currentTimeMillis()));
+        scheduleDue(session);
         scheduleSessionUpdate(session);
+    }
+
+    /** Leaves the location texts alone: answering often must not keep pushing them back. */
+    private void scheduleDue(SafetySession session) {
+        handler.removeCallbacks(sessionDue);
+        handler.postDelayed(sessionDue, Math.max(0, session.dueAt() - System.currentTimeMillis()));
         SessionReceiver.arm(this, session);
+        // Extensions can outlast the first lock.
+        wakeLock.acquire(WAKE_LOCK_MS);
     }
 
     private void scheduleSessionUpdate(SafetySession session) {
@@ -599,7 +642,8 @@ public class GuardService extends Service {
                 long now = System.currentTimeMillis();
                 if (store.session() == null || !Fix.isFresh(fix, now) || !canSendSms(this)) return;
                 Live.sessionFix = fix;
-                Live.sessionDispatch = SmsSender.send(this, session.chosenFrom(store.contacts()),
+                Live.sessionDispatch = SmsSender.send(this, session.missedAt != 0 ? followers(session)
+                                : session.chosenFrom(store.contacts()),
                         AlertMessages.sessionUpdate(store.name(), fix, now), false);
             });
             scheduleSessionUpdate(session);
@@ -610,49 +654,153 @@ public class GuardService extends Service {
         SafetySession session = store.session();
         if (session == null) return;
         if (session.type == SafetySession.SHARE) {
-            finishSession();
+            finishSession(false);
             refresh();
             return;
         }
         long now = System.currentTimeMillis();
+        if (session.missedAt != 0) {
+            if (session.isDue(now)) stopFollowingMissed(session);
+            else scheduleDue(session);
+            refresh();
+            return;
+        }
+        boolean noSosYet = !Live.isAlertRunning() || Live.phase == Live.Phase.COUNTDOWN;
+        if (session.isOverdue(now) && !session.sosIfMissed && noSosYet) {
+            session.missedAt = now;
+            session.pausedUntil = 0;
+            // They get to know how it ended, and where the user is until then.
+            session.contactsInformed = true;
+            if (session.intervalMinutes != 0 || !session.liveMap) {
+                session.intervalMinutes = Math.max(session.intervalMinutes, FALLBACK_INTERVAL_MINUTES);
+            }
+            store.saveSession(session);
+            scheduleSession();
+            if (Live.sessionMap != null) Live.sessionMap.setEnd(mapEnd(session));
+            tellNotConfirmed();
+            refresh();
+            return;
+        }
         if (session.isOverdue(now)) {
             clearSession();
-            if (!Live.isAlertRunning() || Live.phase == Live.Phase.COUNTDOWN) {
-                fire(session.note);
+            if (noSosYet) {
+                fire(session.plan());
                 // They were following a map until now; losing it at this moment would be the worst time.
                 if (session.liveMap) openAlertMap(store.contacts());
             }
             refresh();
             return;
         }
-        Notifications.askIfSafe(this);
-        handler.postDelayed(sessionDue, session.endsAt + SafetySession.GRACE_MS - now);
+        Notifications.askIfSafe(this, session);
+        long left = session.dueAt() + session.graceMs - now;
+        handler.postDelayed(sessionDue, left > LAST_REMINDER_MS * 3 / 2 ? left - LAST_REMINDER_MS : left);
         Live.changed();
+    }
+
+    /** Nobody answered. That is all the contacts are told: it is not treated as an emergency. */
+    private void tellNotConfirmed() {
+        if (tellingMissed) return;
+        if (!canSendSms(this)) {
+            Notifications.inform(this, R.string.not_confirmed_title, R.string.missed_failed_text);
+            return;
+        }
+        tellingMissed = true;
+        Notifications.inform(this, R.string.not_confirmed_title, R.string.not_confirmed_text);
+        Locator.locate(this, LOCATION_WAIT_MS, found -> {
+            tellingMissed = false;
+            SafetySession session = store.session();
+            // Answered at the last second, or replaced by an SOS.
+            if (session == null || session.missedAt == 0 || session.missedTold) return;
+            long now = System.currentTimeMillis();
+            Fix fix = Fix.better(found, Live.sessionFix, now);
+            LiveShare map = Live.sessionMap;
+            session.missedTold = true;
+            store.saveSession(session);
+            Live.sessionFix = fix;
+            Live.sessionDispatch = SmsSender.send(this, followers(session), person -> AlertMessages.withMap(
+                    AlertMessages.notConfirmed(person.getName(), store.name(), session, fix, now),
+                    map == null ? null : map.link(person)), true);
+            Live.changed();
+        });
+    }
+
+    /** The chosen people, or everyone if none of them is a contact any more: somebody has to hear about it. */
+    private List<Contact> followers(SafetySession session) {
+        List<Contact> chosen = session.chosenFrom(store.contacts());
+        return chosen.isEmpty() ? store.contacts() : chosen;
+    }
+
+    private void stopFollowingMissed(SafetySession session) {
+        clearSession();
+        if (canSendSms(this)) {
+            Live.sessionDispatch = SmsSender.send(this, followers(session),
+                    AlertMessages.stillNotConfirmed(store.name(), session), true);
+        }
+    }
+
+    private void answerCheck() {
+        SafetySession session = store.session();
+        long now = System.currentTimeMillis();
+        // At the end only "I have arrived" or more time makes sense.
+        if (session == null || !session.isTimed() || now >= session.endsAt) return;
+        boolean told = session.missedAt != 0 && session.missedTold;
+        session.missedAt = 0;
+        session.missedTold = false;
+        session.planCheck(now);
+        saveAnswered(session);
+        if (told && canSendSms(this)) {
+            Live.sessionDispatch = SmsSender.send(this, followers(session),
+                    AlertMessages.answered(store.name(), session), true);
+        }
+    }
+
+    private void saveAnswered(SafetySession session) {
+        Notifications.clearPrompt(this);
+        store.saveSession(session);
+        scheduleDue(session);
+        if (Live.sessionMap != null) Live.sessionMap.setEnd(mapEnd(session));
+    }
+
+    private void pause() {
+        SafetySession session = store.session();
+        long now = System.currentTimeMillis();
+        if (session == null || session.type != SafetySession.CHECK_IN || session.missedAt != 0
+                || session.isDue(now)) return;
+        if (session.isPaused(now)) session.unpause(now);
+        else session.pause(now);
+        saveAnswered(session);
+        if (session.contactsInformed && canSendSms(this)) {
+            Live.sessionDispatch = SmsSender.send(this, session.chosenFrom(store.contacts()),
+                    AlertMessages.newTime(store.name(), session.endsAt), true);
+        }
     }
 
     private void extend() {
         SafetySession session = store.session();
         if (session == null) return;
-        Notifications.clearPrompt(this);
-        session.endsAt = Math.max(session.endsAt, System.currentTimeMillis()) + EXTEND_MS;
-        store.saveSession(session);
-        scheduleSession();
-        if (Live.sessionMap != null) Live.sessionMap.setEnd(mapEnd(session));
-        if (session.type == SafetySession.CHECK_IN && session.contactsInformed && canSendSms(this)) {
-            Live.sessionDispatch = SmsSender.send(this, store.contacts(),
-                    AlertMessages.extended(store.name(), session.endsAt), true);
+        long now = System.currentTimeMillis();
+        session.endsAt = Math.max(session.endsAt, now) + EXTEND_MS;
+        session.missedAt = 0;
+        session.missedTold = false;
+        session.planCheck(now);
+        saveAnswered(session);
+        if (session.isTimed() && session.contactsInformed && canSendSms(this)) {
+            Live.sessionDispatch = SmsSender.send(this, followers(session),
+                    AlertMessages.extended(store.name(), session), true);
         }
     }
 
-    /** The user checked in or stopped sharing, or a share reached its end. */
-    private void finishSession() {
+    /** The user checked in, arrived, cancelled or stopped sharing, or a share reached its end. */
+    private void finishSession(boolean cancelled) {
         SafetySession session = store.session();
         if (session == null) return;
         clearSession();
         if (session.contactsInformed && canSendSms(this)) {
-            Live.sessionDispatch = SmsSender.send(this, session.chosenFrom(store.contacts()),
+            Live.sessionDispatch = SmsSender.send(this, session.missedAt != 0 ? followers(session)
+                            : session.chosenFrom(store.contacts()),
                     session.type == SafetySession.SHARE ? AlertMessages.shareEnded(store.name())
-                            : AlertMessages.checkedIn(store.name()), true);
+                            : cancelled ? AlertMessages.cancelled(store.name(), session)
+                            : AlertMessages.checkedIn(store.name(), session), true);
         }
     }
 

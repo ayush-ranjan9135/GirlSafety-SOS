@@ -55,6 +55,10 @@ public class ToolsFragment extends Fragment {
                 SessionActivity.intent(host, SafetySession.CHECK_IN));
         tool(R.drawable.ic_location, R.string.share_title, R.string.share_row,
                 SessionActivity.intent(host, SafetySession.SHARE));
+        // The cards come in pairs, so the third tool of this group is a row below them.
+        if (wide) group = Rows.card(list);
+        color(Rows.add(group, R.drawable.ic_map, R.string.journey_title, R.string.journey_row,
+                v -> startActivity(SessionActivity.intent(host, SafetySession.JOURNEY))).findViewById(R.id.row_icon));
         group(R.string.tools_now, R.color.avatar_2, R.color.on_avatar_2);
         tool(R.drawable.ic_call_incoming, R.string.fake_call_title, R.string.fake_call_row, FakeCallActivity.class);
         tool(R.drawable.ic_volume, R.string.siren_title, R.string.siren_row, SirenActivity.class);

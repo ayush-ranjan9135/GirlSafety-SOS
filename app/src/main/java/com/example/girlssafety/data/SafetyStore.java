@@ -193,6 +193,33 @@ public final class SafetyStore {
         prefs.edit().putBoolean("live_link", on).apply();
     }
 
+    // The last choices for a check-in timer or journey
+
+    private static String key(int type, String name) {
+        return (type == SafetySession.JOURNEY ? "journey_" : "timer_") + name;
+    }
+
+    public int graceMinutes(int type) {
+        return prefs.getInt(key(type, "grace"), type == SafetySession.JOURNEY ? 5 : 1);
+    }
+
+    /** Being late is usually no emergency, so a journey does not raise an SOS unless the user wants it to. */
+    public boolean sosIfMissed(int type) {
+        return prefs.getBoolean(key(type, "sos"), type != SafetySession.JOURNEY);
+    }
+
+    public int journeyCheckMinutes() {
+        return prefs.getInt("journey_checks", 0);
+    }
+
+    public void saveSessionChoices(SafetySession session) {
+        SharedPreferences.Editor edit = prefs.edit()
+                .putInt(key(session.type, "grace"), (int) (session.graceMs / 60_000L))
+                .putBoolean(key(session.type, "sos"), session.sosIfMissed);
+        if (session.type == SafetySession.JOURNEY) edit.putInt("journey_checks", session.checkMinutes);
+        edit.apply();
+    }
+
     // SOS history
 
     public List<SosHistory.Entry> history() {

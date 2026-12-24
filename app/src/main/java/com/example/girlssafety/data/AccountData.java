@@ -22,10 +22,10 @@ public final class AccountData {
             SETTINGS.put(key, String.class);
         }
         for (String key : new String[]{"share_medical", "sos_siren", "volume_in_app", "less_motion",
-                "live_sos", "live_link"}) {
+                "live_sos", "live_link", "timer_sos", "journey_sos"}) {
             SETTINGS.put(key, Boolean.class);
         }
-        for (String key : new String[]{"countdown", "countdown_volume", "sos_updates", "theme",
+        for (String key : new String[]{"countdown", "countdown_volume", "sos_updates", "theme", "timer_grace", "journey_grace", "journey_checks",
                 SafetyStore.HISTORY_CLEARED}) {
             SETTINGS.put(key, Long.class);
         }

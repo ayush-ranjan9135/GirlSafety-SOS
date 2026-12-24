@@ -6,7 +6,7 @@ One milestone is finished and tested before the next one starts. Details per fea
 |---|---|---|---|
 | 1 | Core emergency system | Built. Real-phone tests open | Deploy, then test on phones |
 | 2 | Live location | Live map built. Trusted Circle open | Trusted Circle needs a decision, see below |
-| 3 | Journey protection | Check-in timer with live map works | Destination, longer grace period, "unconfirmed arrival" wording |
+| 3 | Journey protection | Built. Real-phone tests open | Test on phones |
 | 4 | Personal safety tools | Fake call, siren, flashlight work | Low battery text, caller picture and ringtone |
 | 5 | Wider ecosystem | Hindi, medical details work | Home screen widget, evidence recording |
 | 6 | Production readiness | Security review started | Application ID, signing, store declarations |

@@ -14,6 +14,7 @@ import com.example.girlssafety.data.Locator;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -26,7 +27,7 @@ public class SessionReceiver extends BroadcastReceiver {
 
     static void arm(Context context, SafetySession session) {
         context.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                session.endsAt + SafetySession.GRACE_MS + BACKUP_DELAY_MS, intent(context));
+                session.dueAt() + (session.missedAt == 0 ? session.graceMs : 0) + BACKUP_DELAY_MS, intent(context));
     }
 
     static void disarm(Context context) {
@@ -55,6 +56,17 @@ public class SessionReceiver extends BroadcastReceiver {
             return;
         }
         if (GuardService.resumeIfNeeded(context, false)) return;
+        if (session.missedAt != 0 && session.missedTold) {
+            if (session.isDue(System.currentTimeMillis())) {
+                store.saveSession(null);
+                LiveShare.close(context, LiveShare.SESSION);
+            }
+            return;
+        }
+        if (!session.sosIfMissed) {
+            tellWithoutService(context, store, session);
+            return;
+        }
         sendWithoutService(context, store, session);
     }
 
@@ -73,13 +85,38 @@ public class SessionReceiver extends BroadcastReceiver {
             return;
         }
         long now = System.currentTimeMillis();
-        if (session.isDue(now)) {
+        if (session.missedAt == 0 && session.isDue(now)) {
             // The phone was off when the timer ended. Give time to unlock and answer first.
-            session.endsAt = now + 2 * 60_000L;
+            session.askAgainAt(now + 2 * 60_000L);
             store.saveSession(session);
         }
         arm(context, session);
         Notifications.inform(context, R.string.boot_checkin_title, R.string.boot_checkin_text);
+    }
+
+    /** The session stays, so the user can still say that they arrived. */
+    private void tellWithoutService(Context context, SafetyStore store, SafetySession session) {
+        long due = System.currentTimeMillis();
+        if (session.missedAt == 0) session.missedAt = due;
+        session.contactsInformed = true;
+        store.saveSession(session);
+        PendingResult pending = goAsync();
+        Locator.locate(context, 6_000, (Fix fix) -> {
+            List<Contact> people = session.chosenFrom(store.contacts());
+            if (people.isEmpty()) people = store.contacts();
+            boolean possible = GuardService.canSendSms(context) && !people.isEmpty();
+            if (possible) {
+                session.missedTold = true;
+                store.saveSession(session);
+                long now = System.currentTimeMillis();
+                Live.sessionDispatch = SmsSender.send(context, people, person -> AlertMessages.notConfirmed(
+                        person.getName(), store.name(), session, fix, now), true);
+            }
+            Notifications.inform(context, R.string.not_confirmed_title,
+                    possible ? R.string.not_confirmed_text : R.string.missed_failed_text);
+            arm(context, session);
+            pending.finish();
+        });
     }
 
     private void sendWithoutService(Context context, SafetyStore store, SafetySession session) {
@@ -94,7 +131,7 @@ public class SessionReceiver extends BroadcastReceiver {
                 Live.fix = fix;
                 long now = System.currentTimeMillis();
                 Function<Contact, String> text = person -> AlertMessages.sos(person.getName(), store.name(),
-                        session.note, fix, now, store.medicalForAlert(), "", "");
+                        session.plan(), fix, now, store.medicalForAlert(), "", "");
                 Live.alertText = text.apply(new Contact(""));
                 store.addHistory(GuardService.SOURCE_CHECK_IN, false, store.contacts().size());
                 Live.alert = SmsSender.send(context, store.contacts(), text, true);

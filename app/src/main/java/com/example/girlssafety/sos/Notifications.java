@@ -81,26 +81,48 @@ public final class Notifications {
                 break;
         }
         if (session != null) {
-            boolean checkIn = session.type == SafetySession.CHECK_IN;
+            boolean timed = session.isTimed();
+            boolean journey = session.type == SafetySession.JOURNEY;
+            boolean missed = session.missedAt != 0;
             NotificationCompat.Builder b = builder(c, CHANNEL_SESSION, SessionActivity.class).setOngoing(true)
-                    .setContentTitle(c.getString(checkIn ? R.string.notif_checkin_title : R.string.notif_share_title))
-                    .setContentText(c.getString(checkIn ? R.string.notif_checkin_text : R.string.notif_share_text))
-                    .setWhen(session.endsAt).setUsesChronometer(true).setChronometerCountDown(true)
-                    .addAction(0, c.getString(checkIn ? R.string.im_safe : R.string.stop_sharing),
+                    .setContentTitle(c.getString(missed ? R.string.not_confirmed_title : title(session)))
+                    .setContentText(c.getString(missed ? R.string.not_confirmed_text : journey ? R.string.notif_journey_text
+                            : timed ? R.string.notif_checkin_text : R.string.notif_share_text))
+                    .setWhen(session.endsAt).setUsesChronometer(!missed).setChronometerCountDown(!missed)
+                    .addAction(0, c.getString(done(session)),
                             action(c, GuardService.ACTION_SESSION_STOP));
-            if (checkIn) b.addAction(0, c.getString(R.string.add_15), action(c, GuardService.ACTION_SESSION_EXTEND));
+            if (timed) b.addAction(0, c.getString(R.string.add_15), action(c, GuardService.ACTION_SESSION_EXTEND));
             return b.build();
         }
         return builder(c, CHANNEL_SESSION, SosActivity.class)
                 .setContentTitle(c.getString(R.string.app_name)).build();
     }
 
-    static void askIfSafe(Context c) {
+    /** Name of what is running. */
+    public static int title(SafetySession session) {
+        return session.type == SafetySession.JOURNEY ? R.string.notif_journey_title
+                : session.type == SafetySession.CHECK_IN ? R.string.notif_checkin_title : R.string.notif_share_title;
+    }
+
+    /** Name of the button that ends it well. */
+    static int done(SafetySession session) {
+        return session.type == SafetySession.JOURNEY ? R.string.arrived
+                : session.type == SafetySession.CHECK_IN ? R.string.im_safe : R.string.stop_sharing;
+    }
+
+    static void askIfSafe(Context c, SafetySession session) {
+        long now = System.currentTimeMillis();
+        boolean onTheWay = session.isCheckDue(now);
+        long left = Math.max(1, Math.round((session.dueAt() + session.graceMs - now) / 60_000.0));
+        String text = c.getString(session.sosIfMissed ? R.string.prompt_text : R.string.prompt_text_calm,
+                c.getString(R.string.minutes, left));
         post(c, PROMPT_ID, builder(c, CHANNEL_PROMPT, SessionActivity.class)
                 .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setContentTitle(c.getString(R.string.prompt_title))
-                .setContentText(c.getString(R.string.prompt_text))
-                .addAction(0, c.getString(R.string.im_safe), action(c, GuardService.ACTION_SESSION_STOP))
+                .setContentTitle(c.getString(session.type == SafetySession.JOURNEY && !onTheWay
+                        ? R.string.prompt_arrived : R.string.prompt_title))
+                .setContentText(text)
+                .addAction(0, c.getString(onTheWay ? R.string.im_ok : done(session)),
+                        action(c, onTheWay ? GuardService.ACTION_SESSION_OK : GuardService.ACTION_SESSION_STOP))
                 .addAction(0, c.getString(R.string.add_15), action(c, GuardService.ACTION_SESSION_EXTEND))
                 .build());
     }

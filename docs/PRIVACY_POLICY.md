@@ -15,11 +15,13 @@ this data. You can erase it in **Settings > Erase app data**.
 The app sends SMS from your number to the contacts you chose when you:
 
 - start an SOS, and at intervals until you end it
-- share your location or start a timer that informs your contacts
-- do not answer when a check-in timer ends
+- share your location, or start, change or end a timer or journey that informs your contacts
+- do not answer when a check-in timer ends, or a question during or at the end of a journey
 - send a test text
 
-These texts can contain your name, your location with its time and accuracy, and the note you wrote for a timer.
+These texts can contain your name, your location with its time and accuracy, the note you wrote for a timer,
+and the start, destination and arrival time of a journey. If you do not confirm that you arrived, your contacts can keep
+following your location for up to 3 hours, or until you answer.
 Medical details are added to an SOS only if you turn that on. SMS is not encrypted. Your mobile operator handles it, and
 copies remain on your phone and on your contacts' phones.
 

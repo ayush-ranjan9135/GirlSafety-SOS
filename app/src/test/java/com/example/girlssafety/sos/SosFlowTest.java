@@ -13,6 +13,7 @@ import android.app.AlarmManager;
 import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.location.Location;
@@ -37,7 +38,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.android.controller.ServiceController;
+import org.robolectric.shadows.ShadowBroadcastPendingResult;
 import org.robolectric.shadows.ShadowSubscriptionManager;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -380,6 +384,177 @@ public class SosFlowTest {
         send(GuardService.ACTION_SESSION_STOP);
         pass(300);
         assertEquals(Live.Phase.IDLE, Live.phase);
+        assertNull(Live.alert);
+    }
+
+    private SafetySession journey(long minutes) {
+        SafetySession session = session(SafetySession.JOURNEY, minutes);
+        session.from = "Office";
+        session.to = "Home";
+        session.graceMs = 5 * 60_000L;
+        session.sosIfMissed = false;
+        store.saveSession(session);
+        return session;
+    }
+
+    /** Robolectric's wall clock stands still, so move the session into the past instead. */
+    private void age(long seconds) {
+        SafetySession session = store.session();
+        session.endsAt -= seconds * 1000;
+        if (session.nextCheckAt != 0) session.nextCheckAt -= seconds * 1000;
+        if (session.missedAt != 0) session.missedAt -= seconds * 1000;
+        if (session.pausedUntil != 0) session.pausedUntil -= seconds * 1000;
+        store.saveSession(session);
+    }
+
+    private static String told(int person) {
+        return Live.sessionDispatch.recipients.get(person).text;
+    }
+
+    /** Starts a journey that nobody confirms, up to the text to the contacts. */
+    private void missJourney() {
+        journey(1);
+        send(GuardService.ACTION_SESSION_START);
+        age(61);
+        pass(61);
+        assertNull("the user has time to answer first", Live.sessionDispatch);
+        assertNotNull(shadowOf(app.getSystemService(NotificationManager.class)).getNotification(Notifications.PROMPT_ID));
+        age(300);
+        pass(300);
+        pass(9);
+    }
+
+    @Test
+    public void anUnconfirmedArrivalIsTextedOnceAndIsNoSos() {
+        missJourney();
+        assertEquals(Live.Phase.IDLE, Live.phase);
+        assertNull(Live.alert);
+        assertEquals(0, store.history().size());
+        assertEquals(2, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("Hello Maa,"));
+        assertTrue(told(0), told(0).contains("Priya has not confirmed arriving at Home"));
+        Dispatch first = Live.sessionDispatch;
+        send(GuardService.ACTION_RESUME);
+        pass(60);
+        assertSame(first, Live.sessionDispatch);
+        send(GuardService.ACTION_SESSION_STOP);
+        assertTrue(told(0), told(0).contains("Priya has arrived safely at Home."));
+        assertNull(store.session());
+    }
+
+    @Test
+    public void moreTimeAfterAMissedArrivalStartsOver() {
+        missJourney();
+        send(GuardService.ACTION_SESSION_EXTEND);
+        assertTrue(told(0), told(0).contains("New arrival time"));
+        assertEquals(0, store.session().missedAt);
+        Live.sessionDispatch = null;
+        age(15 * 60 + 301);
+        pass(15 * 60 + 301);
+        pass(9);
+        assertTrue(told(0), told(0).contains("has not confirmed arriving"));
+    }
+
+    @Test
+    public void afterThreeHoursWithoutAnAnswerFollowingEnds() {
+        missJourney();
+        age(3 * 3600);
+        pass(3 * 3600);
+        assertNull(store.session());
+        assertTrue(told(0), told(0).contains("has still not confirmed arriving at Home"));
+    }
+
+    @Test
+    public void anUnansweredQuestionOnTheWayIsTold() {
+        SafetySession session = journey(60);
+        session.checkMinutes = 10;
+        session.planCheck(System.currentTimeMillis());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        age(600);
+        pass(600);
+        send(GuardService.ACTION_SESSION_OK);
+        SafetySession answered = store.session();
+        assertNotNull("answering does not end the journey", answered);
+        assertEquals(System.currentTimeMillis() + 600_000, answered.nextCheckAt, 1000);
+        assertNull(Live.sessionDispatch);
+        age(901);
+        pass(901);
+        pass(9);
+        assertTrue(told(0), told(0).contains("did not answer a safety check on the way to Home"));
+        send(GuardService.ACTION_SESSION_OK);
+        assertTrue(told(0), told(0).contains("has answered and is still on the way to Home"));
+        assertEquals(0, store.session().missedAt);
+    }
+
+    @Test
+    public void aJourneyCanRaiseAnSosWhenTheUserWantsThat() {
+        SafetySession session = journey(1);
+        session.sosIfMissed = true;
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        age(361);
+        pass(361);
+        pass(9);
+        assertEquals(Live.Phase.ACTIVE, Live.phase);
+        assertTrue(text(0), text(0).contains("Travelling from Office to Home. Cab home"));
+    }
+
+    @Test
+    public void onlyTheChosenPeopleHearAboutAJourneyAndCancellingSaysSo() {
+        SafetySession session = journey(30);
+        session.contactsInformed = true;
+        session.people.add(store.contacts().get(1).getId());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("Priya is travelling from Office to Home"));
+        send(GuardService.ACTION_SESSION_CANCEL);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("has cancelled the journey to Home"));
+        pass(3600);
+        assertNull(Live.alert);
+    }
+
+    @Test
+    public void aPausedTimerWaitsButNotForever() {
+        session(SafetySession.CHECK_IN, 10);
+        send(GuardService.ACTION_SESSION_START);
+        long end = store.session().endsAt;
+        send(GuardService.ACTION_SESSION_PAUSE);
+        assertEquals(end + SafetySession.PAUSE_MS, store.session().endsAt);
+        assertNotNull("the backup alarm stays", shadowOf(app.getSystemService(AlarmManager.class)).peekNextScheduledAlarm());
+        send(GuardService.ACTION_SESSION_PAUSE);
+        assertEquals("continuing at once changes nothing", end, store.session().endsAt, 1000);
+        send(GuardService.ACTION_SESSION_PAUSE);
+        age(40 * 60 + 61);
+        pass(40 * 60 + 61);
+        pass(9);
+        assertEquals("a forgotten pause still protects", Live.Phase.ACTIVE, Live.phase);
+    }
+
+    @Test
+    public void withoutTheServiceTheBackupAlarmStillTells() {
+        journey(1);
+        age(400);
+        // Android refuses to start the service from the background.
+        Context refusing = new android.content.ContextWrapper(app) {
+            @Override
+            public android.content.ComponentName startForegroundService(Intent intent) {
+                throw new IllegalStateException("not allowed");
+            }
+        };
+        SessionReceiver receiver = new SessionReceiver();
+        BroadcastReceiver.PendingResult pending = ReflectionHelpers.callStaticMethod(ShadowBroadcastPendingResult.class,
+                "create", ClassParameter.from(int.class, 0), ClassParameter.from(String.class, null),
+                ClassParameter.from(android.os.Bundle.class, null), ClassParameter.from(boolean.class, false));
+        ReflectionHelpers.callInstanceMethod(receiver, "setPendingResult",
+                ClassParameter.from(BroadcastReceiver.PendingResult.class, pending));
+        receiver.onReceive(refusing, new Intent("session_backup"));
+        pass(9);
+        assertTrue(told(0), told(0).contains("has not confirmed arriving at Home"));
+        assertTrue(store.session().missedTold);
         assertNull(Live.alert);
     }
 

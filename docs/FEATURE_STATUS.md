@@ -18,8 +18,8 @@ to five presses.
 | Share the link by WhatsApp or another app | **New**, built | |
 | Map inside the app | Partly | "See what they see" opens the same page in the browser |
 | Trusted Circle, invitations | Not started | Needs Cloud Functions, see roadmap |
-| Journey Guardian | Partly | Timer, note, live map, extend. No destination or progress |
-| Safety timer | Built | No pause |
+| Journey Guardian | **New**, built | Destination, chosen contacts, questions on the way, unconfirmed arrival. Progress is by time only: no route, distance or traffic |
+| Safety timer | Built | **New:** pause (30 minutes at most), cancel, time to answer, SOS or a calmer text |
 | Fake call | Partly | Name and delay. No picture or ringtone choice |
 | Siren, flashlight | Built | No screen flash |
 | Voice SOS | Not started | |

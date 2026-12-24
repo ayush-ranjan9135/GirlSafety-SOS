@@ -1,6 +1,7 @@
 package com.example.girlssafety.sos;
 
 import com.example.girlssafety.data.Fix;
+import com.example.girlssafety.data.SafetySession;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -72,16 +73,68 @@ public final class AlertMessages {
                 + location(fix, now);
     }
 
+    /** @param toldAt when contacts would hear about a missing confirmation, which is later than the arrival time */
+    public static String journeyStarted(String name, SafetySession s, Fix fix, long now, long toldAt) {
+        return who(name) + " is travelling" + (s.from.isEmpty() ? "" : " from " + s.from) + " to " + s.to
+                + " and expects to arrive by " + clock(s.endsAt) + "." + details(s)
+                + "\nYou will get " + (s.sosIfMissed ? "an alert" : "a text") + " if they do not confirm by "
+                + clock(toldAt) + ".\n" + location(fix, now);
+    }
+
+    /** Says what is known, which is only that no answer came. It must not read like an SOS. */
+    public static String notConfirmed(String to, String name, SafetySession s, Fix fix, long now) {
+        StringBuilder text = new StringBuilder(s.type == SafetySession.JOURNEY ? "ARRIVAL" : "CHECK-IN")
+                .append(" NOT CONFIRMED - GIRLS SAFETY\n").append(greeting(to)).append('\n').append(who(name));
+        if (s.type != SafetySession.JOURNEY) {
+            text.append(" has not checked in (expected by ").append(clock(s.endsAt)).append(").");
+        } else if (now < s.endsAt) {
+            text.append(" did not answer a safety check on the way to ").append(s.to)
+                    .append(" (expected by ").append(clock(s.endsAt)).append(").");
+        } else {
+            text.append(" has not confirmed arriving at ").append(s.to)
+                    .append(" (expected by ").append(clock(s.endsAt)).append(").");
+        }
+        return text.append(details(s))
+                .append("\nThis is not an SOS. It may only be a delay or a phone they cannot reach.\n")
+                .append(location(fix, now))
+                .append("\nPlease call them. If you cannot reach them and are worried, call the police.")
+                .append("\nSent automatically by Girls Safety.").toString();
+    }
+
+    private static String details(SafetySession s) {
+        return s.note.isEmpty() ? "" : "\nDetails: " + s.note;
+    }
+
+    public static String stillNotConfirmed(String name, SafetySession s) {
+        return who(name) + (s.type == SafetySession.JOURNEY ? " has still not confirmed arriving at " + s.to
+                : " has still not checked in") + ". Location sharing has now stopped. Please call them.";
+    }
+
+    public static String answered(String name, SafetySession s) {
+        return who(name) + " has answered and is still on the way to " + s.to + ". Expected by " + clock(s.endsAt) + ".";
+    }
+
+    public static String cancelled(String name, SafetySession s) {
+        return who(name) + " has cancelled the "
+                + (s.type == SafetySession.JOURNEY ? "journey to " + s.to : "check-in timer") + ".";
+    }
+
+    public static String newTime(String name, long endsAt) {
+        return who(name) + " changed their check-in time to " + clock(endsAt) + ".";
+    }
+
     public static String sessionUpdate(String name, Fix fix, long now) {
         return who(name) + ": " + location(fix, now);
     }
 
-    public static String extended(String name, long endsAt) {
-        return who(name) + " needs more time. New check-in time: " + clock(endsAt) + ".";
+    public static String extended(String name, SafetySession s) {
+        return who(name) + " needs more time. New "
+                + (s.type == SafetySession.JOURNEY ? "arrival" : "check-in") + " time: " + clock(s.endsAt) + ".";
     }
 
-    public static String checkedIn(String name) {
-        return who(name) + " has checked in safely.";
+    public static String checkedIn(String name, SafetySession s) {
+        return who(name) + (s.type == SafetySession.JOURNEY ? " has arrived safely at " + s.to + "."
+                : " has checked in safely.");
     }
 
     public static String shareEnded(String name) {
