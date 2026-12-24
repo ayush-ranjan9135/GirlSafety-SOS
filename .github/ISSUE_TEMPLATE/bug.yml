@@ -1,0 +1,24 @@
+name: Something does not work
+description: Report a bug
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **In danger? Call your local emergency number (India: 112). Nobody watches this page for emergencies.**
+        Issues are public: no phone numbers, places, live map links or reset links. Security problems: see SECURITY.md.
+  - type: textarea
+    attributes: { label: "What happened, and what did you expect?" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: "Steps to repeat it" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: "Phone and Android version", placeholder: "Nothing Phone, Android 17" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: "App version", placeholder: "3.0" }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: "Was an SOS late, missing, or sent twice?", options: ["No", "Yes"] }
+    validations: { required: true }

@@ -426,7 +426,7 @@
     <string name="forgot_intro">Enter the email of your account. We will send you a link to choose a new password.</string>
     <string name="send_reset_link">Send reset link</string>
     <string name="reset_sent_title">Check your email</string>
-    <string name="reset_sent_text">If %1$s has an account, a reset link is on its way. It works once, for one hour. Look in the spam folder too.</string>
+    <string name="reset_sent_text">If %1$s has an account, a reset link is on its way. It works once and expires after a limited time. Look in the spam folder too.</string>
     <string name="reset_again">Send again</string>
     <string name="reset_again_in">Send again in %1$d s</string>
     <string name="back_to_sign_in">Back to sign in</string>

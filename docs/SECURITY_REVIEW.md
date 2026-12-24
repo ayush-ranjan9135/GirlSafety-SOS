@@ -5,7 +5,7 @@
 | Topic | State |
 |---|---|
 | Account isolation | By the database rules, tested with two accounts. On the phone, data of another account is removed at sign-in |
-| Passwords and reset codes | Handled only by Firebase. Codes work once, for one hour |
+| Passwords and reset codes | Handled only by Firebase. Codes work once and expire |
 | Live links | 131-bit secret, end-to-end encrypted, cannot be listed, end by themselves, can be ended at once |
 | Live page | Strict content policy, no outside scripts, contact names inserted as text only |
 | Secrets in the code | None found. `google-services.json` holds public identifiers; restrict its key in the Google Cloud console |
