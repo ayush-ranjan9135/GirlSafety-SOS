@@ -6,11 +6,14 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.example.girlssafety.Contact;
 import com.example.girlssafety.R;
 import com.example.girlssafety.data.Fix;
 import com.example.girlssafety.data.Locator;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
+
+import java.util.function.Function;
 
 /**
  * Safety net for check-in timers: if the phone maker's battery saver or a restart stopped the service,
@@ -85,10 +88,12 @@ public class SessionReceiver extends BroadcastReceiver {
             if (GuardService.canSendSms(context) && !store.contacts().isEmpty()) {
                 Live.phase = Live.Phase.ACTIVE;
                 Live.fix = fix;
-                Live.alertText = AlertMessages.sos(store.name(), session.note, fix,
-                        System.currentTimeMillis(), store.medicalForAlert(), "");
+                long now = System.currentTimeMillis();
+                Function<Contact, String> text = person -> AlertMessages.sos(person.getName(), store.name(),
+                        session.note, fix, now, store.medicalForAlert(), "", "");
+                Live.alertText = text.apply(new Contact(""));
                 store.addHistory(GuardService.SOURCE_CHECK_IN, false, store.contacts().size());
-                Live.alert = SmsSender.send(context, store.contacts(), Live.alertText, true);
+                Live.alert = SmsSender.send(context, store.contacts(), text, true);
                 Notifications.inform(context, R.string.missed_sent_title, R.string.missed_sent_text);
             } else {
                 Notifications.inform(context, R.string.missed_sent_title, R.string.missed_failed_text);

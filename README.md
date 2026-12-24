@@ -14,8 +14,8 @@
 ## What it does
 
 - **SOS**: one tap, a countdown you can cancel, then an SMS with your location to every trusted contact. The screen shows what the network reported for each person and retries failed texts.
-- **Volume key SOS**: four presses of Volume Up, less than 2 seconds apart, in any app or on the lock screen, even if the app was closed. Sent after 3 seconds you can cancel in (adjustable, can be 0). Optional, uses an accessibility service.
-- **See the presses count**: four dots on Home fill as you press. Setup has a practice step that never sends anything.
+- **Volume key SOS**: five presses of Volume Up, less than 2 seconds apart, in any app or on the lock screen, even if the app was closed. Sent after 3 seconds you can cancel in (adjustable, can be 0). Optional, uses an accessibility service.
+- **See the presses count**: five dots on Home fill as you press. Setup has a practice step that never sends anything.
 - **What is happening**: during an SOS, one tap tells contacts you are being followed, attacked and so on. You can also add your own words to every SOS.
 - **SOS history** on the phone.
 - **Quick Settings tile and app shortcut** to start an SOS from outside the app.
@@ -25,13 +25,13 @@
 - **SOS check**: shows whether contacts, permissions and location are ready, and sends a test text.
 - **English and Hindi**, light and dark theme, and a "Less motion" switch.
 
-An account is optional. It only backs up trusted contacts to Firebase. Alerts always use the copy on the phone.
+An account is optional. It saves contacts, profile, settings and SOS history to Firebase and brings them back after signing in. Signing out removes them from the phone. Alerts always use the copy on the phone, so an SOS never waits for the internet.
 
 ## What it cannot do
 
 - It does not contact the police.
 - It needs a SIM that can send SMS, and mobile signal. Operator charges apply.
-- Volume key SOS does not work while the screen is fully off: Android does not pass the keys on. Press the power button first, then Volume Up four times. There is no need to unlock.
+- Volume key SOS does not work while the screen is fully off: Android does not pass the keys on. Press the power button first, then Volume Up five times. There is no need to unlock.
 - After a restart, unlock the phone once before volume key SOS works.
 - Contacts get location texts, not a live moving map.
 
@@ -52,7 +52,7 @@ Not requested: contacts, call, storage, SMS reading, background location.
 ```text
 app/src/main/java/com/example/girlssafety
 ├── sos/     GuardService runs every alert, timer and share; SmsSender tracks delivery; AlertMessages holds all wording
-├── data/    SafetyStore (on the phone), ContactSync (Firestore backup), Locator
+├── data/    SafetyStore (on the phone), AccountSync and AccountMerge (Firestore), Locator
 ├── tools/   Fake call, siren, helplines, nearby, guide
 ├── ui/      BaseActivity, list rows, permission requests, readiness checks
 └── *.java   Home, contacts, sign-in, settings, onboarding
@@ -62,7 +62,7 @@ app/src/main/java/com/example/girlssafety
 
 1. Open in Android Studio with JDK 17 or newer. Android SDK 36 is required.
 2. Put your Firebase `google-services.json` in `app/`.
-3. Deploy the database rules: `firebase deploy --only firestore:rules`.
+3. Set up the backend: see [Firebase setup](docs/FIREBASE_SETUP.md).
 4. Run:
 
 ```bash
@@ -76,6 +76,7 @@ Test SMS and location on a real phone.
 
 ## Documents
 
+- [Firebase setup: rules, reset page, reset email](docs/FIREBASE_SETUP.md)
 - [Play release checklist](docs/PLAY_RELEASE.md)
 - [Privacy policy draft](docs/PRIVACY_POLICY.md) and [terms draft](docs/TERMS.md)
 - [Research](docs/RESEARCH.md)

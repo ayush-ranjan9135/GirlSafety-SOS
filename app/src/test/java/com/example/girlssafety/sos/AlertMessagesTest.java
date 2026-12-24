@@ -18,34 +18,34 @@ public class AlertMessagesTest {
 
     @Test
     public void freshFixIsALocationWithLink() {
-        String text = AlertMessages.sos("Priya", null, FRESH, NOW, "", "");
-        assertTrue(text.startsWith("SOS! Priya needs help."));
-        assertTrue(text.contains("Location: https://www.google.com/maps?q=28.61390,77.20900 (within 20 m"));
+        String text = AlertMessages.sos("Rahul", "Priya", null, FRESH, NOW, "", "", "");
+        assertTrue(text, text.contains("\nPriya may need immediate assistance.\n"));
+        assertTrue(text.contains("Current location: https://maps.google.com/?q=28.61390,77.20900 (within 20 m"));
         assertFalse(text.contains("Medical"));
     }
 
     @Test
     public void oldFixIsLabelledWithItsAge() {
-        String text = AlertMessages.sos("Priya", null, OLD, NOW, "", "");
+        String text = AlertMessages.sos("Rahul", "Priya", null, OLD, NOW, "", "", "");
         assertTrue(text.contains("Last known location, 25 min old: "));
-        assertFalse(text.contains("\nLocation: "));
+        assertFalse(text.contains("Current location"));
     }
 
     @Test
     public void missingFixIsStated() {
-        assertTrue(AlertMessages.sos("", null, null, NOW, "", "").contains("Location not available."));
+        assertTrue(AlertMessages.sos("Rahul", "", null, null, NOW, "", "", "").contains("Location not available."));
     }
 
     @Test
     public void missedCheckInCarriesThePlan() {
-        String text = AlertMessages.sos("Priya", "Cab home, 4521", FRESH, NOW, "", "");
+        String text = AlertMessages.sos("Rahul", "Priya", "Cab home, 4521", FRESH, NOW, "", "", "");
         assertTrue(text.contains("did not check in on time"));
-        assertTrue(text.contains("Plan: Cab home, 4521."));
+        assertTrue(text.contains("Plan: Cab home, 4521"));
     }
 
     @Test
     public void medicalOnlyWhenGiven() {
-        assertTrue(AlertMessages.sos("A", null, FRESH, NOW, "Blood group O+", "").endsWith("Medical: Blood group O+"));
+        assertTrue(AlertMessages.sos("Rahul", "A", null, FRESH, NOW, "Blood group O+", "", "").contains("\nMedical: Blood group O+\n"));
     }
 
     @Test
@@ -64,7 +64,7 @@ public class AlertMessagesTest {
     @Test
     public void everyMessageUsesTheBasicSmsAlphabet() {
         String[] all = {
-                AlertMessages.sos("Priya", null, FRESH, NOW, "Blood group O+", ""), AlertMessages.sos("", "Cab", OLD, NOW, "", ""),
+                AlertMessages.sos("Rahul", "Priya", null, FRESH, NOW, "Blood group O+", "", ""), AlertMessages.sos("Rahul", "", "Cab", OLD, NOW, "", "", ""),
                 AlertMessages.sosUpdate("Priya", FRESH, NOW), AlertMessages.safe("Priya"), AlertMessages.test("Priya"),
                 AlertMessages.shareStarted("Priya", FRESH, NOW, NOW), AlertMessages.checkedIn("Priya"),
                 AlertMessages.checkInStarted("Priya", "Cab", FRESH, NOW, NOW), AlertMessages.shareEnded("Priya"),
@@ -94,9 +94,31 @@ public class AlertMessagesTest {
 
     @Test
     public void ownWordsAndSituationAreIncluded() {
-        assertTrue(AlertMessages.sos("Priya", null, FRESH, NOW, "", "Check the cafe on MG Road")
-                .contains("This is an emergency.\nCheck the cafe on MG Road\nLocation: "));
+        assertTrue(AlertMessages.sos("Rahul", "Priya", null, FRESH, NOW, "", "", "Check the cafe on MG Road")
+                .contains("need help.\nMessage: Check the cafe on MG Road\nCurrent location: "));
         String text = AlertMessages.situation("Priya", Situation.FOLLOWED, FRESH, NOW);
-        assertTrue(text, text.startsWith("SOS update: Priya is being followed. Location: https://www.google.com/maps?q="));
+        assertTrue(text, text.startsWith("SOS update: Priya is being followed. Current location: https://maps.google.com/?q="));
+    }
+
+    @Test
+    public void theWholeAlertReadsAsAgreed() {
+        String text = AlertMessages.sos("Rahul", "Ayush", null, FRESH, NOW, "", "", "");
+        assertTrue(text, text.startsWith("EMERGENCY ALERT - GIRLS SAFETY\nHello Rahul,\nAyush may need immediate "
+                + "assistance.\nEmergency condition: I am in an emergency and need help.\nCurrent location: "));
+        assertTrue(text, text.endsWith("\nSent automatically by Girls Safety."));
+        // Three SMS parts. More would slow down long contact lists.
+        assertTrue(text.length() + " characters", text.length() <= 3 * 153);
+    }
+
+    @Test
+    public void theUsersConditionReplacesTheStandardOne() {
+        String text = AlertMessages.sos("Mother", "Ayush", null, FRESH, NOW, "", "I have asthma attacks", "");
+        assertTrue(text, text.contains("Hello Mother,") && text.contains("condition: I have asthma attacks\n"));
+        assertFalse(text.contains("I am in an emergency"));
+    }
+
+    @Test
+    public void contactsWithoutANameAreStillGreeted() {
+        assertTrue(AlertMessages.sos("", "Ayush", null, FRESH, NOW, "", "", "").contains("\nHello,\n"));
     }
 }

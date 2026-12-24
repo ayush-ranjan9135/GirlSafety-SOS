@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>Reset your password | Girls Safety</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/account/style.css">
+  <script src="/account/reset.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><img src="/logo.png" width="48" height="48" alt=""><span>Girls Safety</span></header>
+
+    <section id="checking" aria-live="polite"><p>Checking your link…</p></section>
+
+    <section id="choose" hidden>
+      <h1>Choose a new password</h1>
+      <p>For <strong id="email"></strong></p>
+      <form id="form" novalidate>
+        <input id="username" type="email" autocomplete="username" hidden>
+        <label for="password">New password</label>
+        <input id="password" type="password" autocomplete="new-password" aria-describedby="hint error" required>
+        <p id="hint" class="hint">At least 8 characters</p>
+        <label for="confirm">Repeat password</label>
+        <input id="confirm" type="password" autocomplete="new-password" aria-describedby="error" required>
+        <label class="show"><input id="show" type="checkbox"> Show passwords</label>
+        <p id="error" class="error" role="alert"></p>
+        <button id="save" type="submit">Save new password</button>
+      </form>
+    </section>
+
+    <section id="done" hidden>
+      <h1 tabindex="-1">Password changed</h1>
+      <p>Open Girls Safety on your phone and sign in with your new password. Other phones that use this account will have to sign in again.</p>
+    </section>
+
+    <section id="failed" hidden>
+      <h1 tabindex="-1" id="failed-title">This link no longer works</h1>
+      <p id="failed-text">Reset links work once and only for one hour. In the app, choose Sign in, then Forgot password, to get a new one.</p>
+      <button id="retry" type="button" hidden>Try again</button>
+    </section>
+  </main>
+  <noscript><p>Turn on JavaScript to reset your password.</p></noscript>
+</body>
+</html>

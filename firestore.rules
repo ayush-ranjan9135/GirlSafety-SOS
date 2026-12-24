@@ -2,17 +2,26 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each account can read and write only its own trusted-contact list.
+    // One document per account, named after its user ID: contacts, profile, settings and SOS history.
+    // Nobody else can read, write or list it.
     match /emergencyContacts/{userId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == userId;
       }
-      allow read, delete: if isOwner();
-      allow create, update: if isOwner()
-        && request.resource.data.contacts is list
-        && request.resource.data.contacts.size() <= 50
-        && (!('people' in request.resource.data)
-          || (request.resource.data.people is list && request.resource.data.people.size() <= 50));
+      function isList(data, field, limit) {
+        return !(field in data) || (data[field] is list && data[field].size() <= limit);
+      }
+      function isValid(data) {
+        return data.keys().hasOnly(['userId', 'contacts', 'people', 'settings', 'history', 'updatedAt'])
+          && data.contacts is list && data.contacts.size() <= 100
+          && isList(data, 'people', 100)
+          && isList(data, 'history', 20)
+          && (!('settings' in data) || (data.settings is map && data.settings.size() <= 30))
+          && (!('userId' in data) || data.userId == userId)
+          && (!('updatedAt' in data) || data.updatedAt is timestamp);
+      }
+      allow get, delete: if isOwner();
+      allow create, update: if isOwner() && isValid(request.resource.data);
     }
     // Everything else is denied by default.
   }

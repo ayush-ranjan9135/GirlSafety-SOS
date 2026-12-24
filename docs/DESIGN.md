@@ -28,7 +28,7 @@ trusted contact. The picture carries real information and is drawn in code (`Sky
 |---|---|
 | `SkyView` | Home, SOS check, running timer or share, first setup step |
 | `RingView` | Readiness, countdown, time left, how many people were reached |
-| `PressDotsView` | The four-press pattern on Home and in setup |
+| `PressDotsView` | The five-press pattern on Home and in setup |
 | `LocationView` | Unknown, searching, found, blocked |
 | `Rows`, `Sheet` | Every list row, switch, expandable row and bottom sheet |
 

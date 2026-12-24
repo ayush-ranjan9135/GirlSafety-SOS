@@ -56,12 +56,12 @@ public class RegisterActivity extends BaseActivity {
         progress.setVisibility(View.VISIBLE);
         FirebaseAuth.getInstance().createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
-                    button.setEnabled(true);
-                    progress.setVisibility(View.INVISIBLE);
                     if (task.isSuccessful()) {
                         LoginActivity.openHome(this);
                         return;
                     }
+                    button.setEnabled(true);
+                    progress.setVisibility(View.INVISIBLE);
                     Exception e = task.getException();
                     if (e instanceof FirebaseAuthWeakPasswordException) {
                         passwordLayout.setError(getString(R.string.error_password_weak));

@@ -87,12 +87,13 @@ public class ScreensTest {
         FakeFirebase.start(app);
         SafetyStore store = new SafetyStore(app);
         store.saveProfile("Priya", "B+", "", false);
-        store.saveContacts(Arrays.asList(new Contact("Maa", "9876543210"), new Contact("Asha", "9876543211")), false);
+        store.saveContacts(Arrays.asList(new Contact("Maa", "9876543210"), new Contact("Asha", "9876543211")));
         shadowOf(app).grantPermissions(Manifest.permission.SEND_SMS, Manifest.permission.ACCESS_FINE_LOCATION);
         store.addHistory("volume", false, 2);
         store.addHistory("button", true, 0);
         for (Class<? extends Activity> screen : Arrays.<Class<? extends Activity>>asList(OnboardingActivity.class,
                 MainActivity.class, AddNumbersActivity.class, LoginActivity.class, RegisterActivity.class,
+                ForgotPasswordActivity.class,
                 ReadinessActivity.class, HistoryActivity.class, ProfileActivity.class, PrivacyActivity.class,
                 SosActivity.class, FakeCallActivity.class, SirenActivity.class, HelplinesActivity.class,
                 NearbyActivity.class, GuideActivity.class)) {

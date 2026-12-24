@@ -5,7 +5,9 @@ import android.content.SharedPreferences;
 
 import com.example.girlssafety.Contact;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Everything the app needs in an emergency, kept in app-private storage on the phone.
@@ -13,10 +15,13 @@ import java.util.List;
  */
 public final class SafetyStore {
     private static final String CONTACTS = "contacts";
-    private static final String CONTACTS_DIRTY = "contacts_dirty";
     private static final String SYNCED_UID = "synced_uid";
+    private static final String OWNER_UID = "owner_uid";
     private static final String SESSION = "session";
     private static final String SOS_STARTED = "sos_started";
+    static final String HISTORY_CLEARED = "history_cleared";
+    /** Time of the entry that describes the running SOS. */
+    private static final String HISTORY_ENTRY = "history_entry";
 
     private final SharedPreferences prefs;
 
@@ -30,26 +35,89 @@ public final class SafetyStore {
         return ContactCodec.fromJson(prefs.getString(CONTACTS, null));
     }
 
-    /** @param dirty true when the change still has to be backed up to the signed-in account */
-    public void saveContacts(List<Contact> contacts, boolean dirty) {
-        prefs.edit().putString(CONTACTS, ContactCodec.toJson(contacts))
-                .putBoolean(CONTACTS_DIRTY, dirty).commit();
+    public void saveContacts(List<Contact> contacts) {
+        prefs.edit().putString(CONTACTS, ContactCodec.toJson(contacts)).commit();
     }
 
-    public boolean contactsDirty() {
-        return prefs.getBoolean(CONTACTS_DIRTY, false);
-    }
+    // Account. The "base" values are what the phone and the account agreed on last; see AccountMerge.
 
-    public void setContactsDirty(boolean dirty) {
-        prefs.edit().putBoolean(CONTACTS_DIRTY, dirty).apply();
-    }
-
+    /** The account this phone last synced with, or null before the first sync. */
     public String syncedUid() {
         return prefs.getString(SYNCED_UID, null);
     }
 
-    public void setSyncedUid(String uid) {
-        prefs.edit().putString(SYNCED_UID, uid).apply();
+    /**
+     * The account the data on this phone belongs to, or null when nobody signed in. Known from the sign-in on, so
+     * data entered before the first sync can never end up in somebody else's account.
+     */
+    String ownerUid() {
+        return prefs.getString(OWNER_UID, syncedUid());
+    }
+
+    void setOwnerUid(String uid) {
+        if (!uid.equals(prefs.getString(OWNER_UID, null))) prefs.edit().putString(OWNER_UID, uid).commit();
+    }
+
+    public AccountData accountData() {
+        return new AccountData(contacts(), settings(), history());
+    }
+
+    /** What was last in the account, or null before the first sync. */
+    public AccountData accountBase() {
+        if (syncedUid() == null) return null;
+        if (!prefs.contains("base_contacts")) {
+            // Synced by an earlier version, which only backed up contacts and marked unsaved changes.
+            return new AccountData(prefs.getBoolean("contacts_dirty", false) ? new ArrayList<>() : contacts(),
+                    settings(), new ArrayList<>());
+        }
+        return new AccountData(ContactCodec.fromJson(prefs.getString("base_contacts", null)),
+                AccountData.settingsFromJson(prefs.getString("base_settings", null)),
+                SosHistory.fromJson(prefs.getString("base_history", null)));
+    }
+
+    /** True while something on this phone is not in the account yet. */
+    public boolean hasUnsyncedChanges() {
+        return !prefs.contains("base_contacts") || !accountData().sameAs(accountBase());
+    }
+
+    /** @param base what the account now holds; {@code now} may already contain newer changes made on this phone */
+    public void saveSynced(String uid, AccountData base, AccountData now) {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (Map.Entry<String, Object> setting : now.settings.entrySet()) {
+            Object value = setting.getValue();
+            if (value instanceof Boolean) edit.putBoolean(setting.getKey(), (Boolean) value);
+            else if (value instanceof String) edit.putString(setting.getKey(), (String) value);
+            else if (HISTORY_CLEARED.equals(setting.getKey())) edit.putLong(setting.getKey(), (Long) value);
+            else edit.putInt(setting.getKey(), ((Long) value).intValue());
+        }
+        edit.putString(CONTACTS, ContactCodec.toJson(now.contacts))
+                .putString("history", SosHistory.toJson(now.history))
+                .putString("base_contacts", ContactCodec.toJson(base.contacts))
+                .putString("base_settings", AccountData.settingsToJson(base.settings))
+                .putString("base_history", SosHistory.toJson(base.history))
+                .putString(SYNCED_UID, uid).remove("contacts_dirty").commit();
+    }
+
+    private Map<String, Object> settings() {
+        return AccountData.validSettings(prefs.getAll());
+    }
+
+    /** Removes everything that belongs to an account. The account's online copy is not touched. */
+    public void clearAccount() {
+        SharedPreferences.Editor edit = prefs.edit();
+        for (String key : AccountData.SETTINGS.keySet()) edit.remove(key);
+        edit.remove(CONTACTS).remove("history").remove(HISTORY_ENTRY).commit();
+        detachAccount();
+    }
+
+    /** Keeps the data on this phone but forgets that it belonged to an account. */
+    public void detachAccount() {
+        prefs.edit().remove(SYNCED_UID).remove(OWNER_UID).remove("contacts_dirty").remove("base_contacts")
+                .remove("base_settings").remove("base_history").commit();
+    }
+
+    public void onChange(SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener);
     }
 
     // Running session and alert. commit() because the process may die right after.
@@ -92,20 +160,24 @@ public final class SafetyStore {
         entry.cancelled = cancelled;
         entry.total = total;
         entries.add(0, entry);
-        prefs.edit().putString("history", SosHistory.toJson(entries)).apply();
+        prefs.edit().putString("history", SosHistory.toJson(entries))
+                .putLong(HISTORY_ENTRY, cancelled ? 0 : entry.time).apply();
     }
 
     public void updateLatestHistory(int reached, int total) {
         List<SosHistory.Entry> entries = history();
-        if (entries.isEmpty() || entries.get(0).cancelled
-                || entries.get(0).reached == reached && entries.get(0).total == total) return;
-        entries.get(0).reached = reached;
-        entries.get(0).total = total;
-        prefs.edit().putString("history", SosHistory.toJson(entries)).apply();
+        long current = prefs.getLong(HISTORY_ENTRY, 0);
+        for (SosHistory.Entry e : entries) {
+            // Not simply the first one: the list can hold an SOS from the account's other phone.
+            if (e.time != current || e.reached == reached && e.total == total) continue;
+            e.reached = reached;
+            e.total = total;
+            prefs.edit().putString("history", SosHistory.toJson(entries)).apply();
+        }
     }
 
     public void clearHistory() {
-        prefs.edit().remove("history").apply();
+        prefs.edit().remove("history").putLong(HISTORY_CLEARED, System.currentTimeMillis()).apply();
     }
 
     // Profile
@@ -167,6 +239,15 @@ public final class SafetyStore {
 
     public void setSosMessage(String message) {
         prefs.edit().putString("sos_message", message.trim().replace('\n', ' ')).apply();
+    }
+
+    /** What is wrong, in the user's words. Empty means the standard sentence. */
+    public String sosCondition() {
+        return prefs.getString("sos_condition", "");
+    }
+
+    public void setSosCondition(String condition) {
+        prefs.edit().putString("sos_condition", condition.trim().replace('\n', ' ')).apply();
     }
 
     /** Minutes between location texts during an SOS; 0 sends none. */

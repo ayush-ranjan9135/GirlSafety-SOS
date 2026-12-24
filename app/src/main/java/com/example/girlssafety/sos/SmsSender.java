@@ -18,6 +18,7 @@ import com.example.girlssafety.data.ContactCodec;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /** Sends texts and records the result reported for each recipient. Main thread only. */
 public final class SmsSender {
@@ -32,8 +33,14 @@ public final class SmsSender {
     private SmsSender() {
     }
 
-    /** Contacts are texted in list order, each number once. */
+    /** The same text for everyone. */
     public static Dispatch send(Context context, List<Contact> contacts, String text, boolean retry) {
+        return send(context, contacts, person -> text, retry);
+    }
+
+    /** Contacts are texted in list order, each number once. */
+    public static Dispatch send(Context context, List<Contact> contacts, Function<Contact, String> text,
+                                boolean retry) {
         Dispatch dispatch = new Dispatch(nextId++, text,
                 ContactCodec.merge(new ArrayList<>(), contacts));
         dispatch.retry = retry;
@@ -46,7 +53,7 @@ public final class SmsSender {
         Dispatch.Recipient recipient = dispatch.recipients.get(index);
         try {
             SmsManager sms = smsManager(context);
-            ArrayList<String> parts = sms.divideMessage(dispatch.text);
+            ArrayList<String> parts = sms.divideMessage(recipient.text);
             recipient.begin(parts.size());
             long wait = PACER.reserve(parts.size(), SystemClock.elapsedRealtime());
             if (wait == 0) handOver(context, sms, dispatch, index, parts);

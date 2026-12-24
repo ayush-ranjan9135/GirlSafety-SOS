@@ -13,7 +13,7 @@ import androidx.core.content.ContextCompat;
 import com.example.girlssafety.R;
 import com.example.girlssafety.sos.PressDetector;
 
-/** Four dots that fill as Volume Up is pressed, so people can see the pattern being recognised. */
+/** Five dots that fill as Volume Up is pressed, so people can see the pattern being recognised. */
 public class PressDotsView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Runnable clear = () -> show(0);
@@ -29,7 +29,7 @@ public class PressDotsView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    /** The color of all four dots once the pattern is complete. */
+    /** The color of all five dots once the pattern is complete. */
     public void setDoneColor(int color) {
         doneColor = color;
     }

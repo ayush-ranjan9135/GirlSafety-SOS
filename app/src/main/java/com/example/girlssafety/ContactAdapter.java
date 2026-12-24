@@ -46,7 +46,9 @@ public class ContactAdapter extends RecyclerView.Adapter<ContactAdapter.ContactV
     public void onBindViewHolder(@NonNull ContactViewHolder holder, int position) {
         Contact contact = contacts.get(position);
         holder.name.setText(contact.getLabel());
-        holder.number.setText(contact.getPhoneNumber());
+        String relation = contact.getRelationship().isEmpty() ? ""
+                : " \u00B7 " + holder.number.getContext().getString(Relationship.of(contact.getRelationship()).label);
+        holder.number.setText(contact.getPhoneNumber() + relation);
         holder.number.setVisibility(contact.getName().isEmpty() ? View.GONE : View.VISIBLE);
         Avatar.show(holder.initial, contact);
         boolean several = contacts.size() > 1;

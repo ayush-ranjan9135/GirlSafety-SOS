@@ -9,20 +9,22 @@ public class PressDetectorTest {
     private final PressDetector detector = new PressDetector();
 
     @Test
-    public void fourQuickPressesTrigger() {
+    public void fiveQuickPressesTrigger() {
         assertFalse(detector.press(0));
         assertFalse(detector.press(400));
         assertFalse(detector.press(800));
-        assertTrue(detector.press(1200));
+        assertFalse(detector.press(1200));
+        assertTrue(detector.press(1600));
     }
 
     /** Version 1 allowed almost two seconds between presses. That must keep working. */
     @Test
-    public void fourSlowPressesTrigger() {
+    public void fiveSlowPressesTrigger() {
         assertFalse(detector.press(0));
         assertFalse(detector.press(1900));
         assertFalse(detector.press(3800));
-        assertTrue(detector.press(5700));
+        assertFalse(detector.press(5700));
+        assertTrue(detector.press(7600));
     }
 
     @Test
@@ -36,12 +38,13 @@ public class PressDetectorTest {
         detector.press(5000);
         detector.press(5300);
         detector.press(5600);
-        assertTrue(detector.press(5900));
+        detector.press(5900);
+        assertTrue(detector.press(6200));
     }
 
     @Test
     public void resetsAfterTrigger() {
-        for (int i = 0; i < 4; i++) detector.press(i * 100L);
-        assertFalse(detector.press(400));
+        for (int i = 0; i < 5; i++) detector.press(i * 100L);
+        assertFalse(detector.press(500));
     }
 }

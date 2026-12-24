@@ -376,8 +376,8 @@ public class SosActivity extends BaseActivity {
 
     private String alertText() {
         if (Live.alertText != null) return Live.alertText;
-        return AlertMessages.sos(store.name(), null, Live.fix, System.currentTimeMillis(), store.medicalForAlert(),
-                store.sosMessage());
+        return AlertMessages.sos("", store.name(), null, Live.fix, System.currentTimeMillis(),
+                store.medicalForAlert(), store.sosCondition(), store.sosMessage());
     }
 
     /** Opens the SMS app with everything filled in, so the user only has to press send. */

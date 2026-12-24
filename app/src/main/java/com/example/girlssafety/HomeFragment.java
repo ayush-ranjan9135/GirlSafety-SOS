@@ -16,7 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
-import com.example.girlssafety.data.ContactSync;
+import com.example.girlssafety.data.AccountSync;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.sos.GuardService;
@@ -96,7 +96,7 @@ public class HomeFragment extends Fragment {
         location = new LocationCard(host, host.permissions(), view.findViewById(R.id.location_card));
         showTip(view.findViewById(R.id.tip));
         if (state == null) Motion.enter(view.findViewById(R.id.page));
-        ContactSync.sync(host, this::refresh);
+        AccountSync.sync(host, ok -> refresh());
     }
 
     /** The header stays while the page scrolls; it turns solid so the status bar stays readable. */

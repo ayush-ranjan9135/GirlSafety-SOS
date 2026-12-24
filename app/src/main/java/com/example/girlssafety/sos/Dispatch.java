@@ -4,8 +4,9 @@ import com.example.girlssafety.Contact;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
-/** One text going to several people, with what the phone network has actually reported for each. */
+/** One message going to several people, with what the phone network has actually reported for each. */
 public final class Dispatch {
     public enum Status {
         /** Handed to the phone, nothing reported yet. */
@@ -19,14 +20,17 @@ public final class Dispatch {
 
     public static final class Recipient {
         public final Contact contact;
+        /** What this person is told. */
+        public final String text;
         public Status status = Status.SENDING;
         public int attempt;
         int parts;
         int partsSent;
         int partsDelivered;
 
-        Recipient(Contact contact) {
+        Recipient(Contact contact, String text) {
             this.contact = contact;
+            this.text = text;
         }
 
         void begin(int parts) {
@@ -51,17 +55,15 @@ public final class Dispatch {
     }
 
     public final int id;
-    public final String text;
     public final List<Recipient> recipients = new ArrayList<>();
     /** Keep retrying failed recipients while this is true. */
     public volatile boolean retry;
     /** The alert is over: texts still waiting for their turn must not go out. */
     volatile boolean cancelled;
 
-    Dispatch(int id, String text, List<Contact> contacts) {
+    Dispatch(int id, Function<Contact, String> text, List<Contact> contacts) {
         this.id = id;
-        this.text = text;
-        for (Contact c : contacts) recipients.add(new Recipient(c));
+        for (Contact c : contacts) recipients.add(new Recipient(c, text.apply(c)));
     }
 
     public int count(Status status) {

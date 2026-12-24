@@ -1,14 +1,20 @@
 package com.example.girlssafety;
 
 import android.app.Application;
+import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.example.girlssafety.data.AccountSync;
 import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.sos.Notifications;
 import com.example.girlssafety.ui.Motion;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class App extends Application {
+    /** Kept in a field: preferences hold their listeners weakly. */
+    private SharedPreferences.OnSharedPreferenceChangeListener listener;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -16,5 +22,17 @@ public class App extends Application {
         AppCompatDelegate.setDefaultNightMode(store.theme());
         Motion.setReduced(store.lessMotion());
         Notifications.createChannels(this);
+        if (!BuildConfig.FIREBASE_EMULATOR.isEmpty()) {
+            FirebaseAuth.getInstance().useEmulator(BuildConfig.FIREBASE_EMULATOR, 9099);
+        }
+        // One place for all screens: any change is backed up, and a restored look is applied.
+        listener = (prefs, key) -> {
+            AccountSync.changed(this);
+            if ("theme".equals(key) && AppCompatDelegate.getDefaultNightMode() != store.theme()) {
+                AppCompatDelegate.setDefaultNightMode(store.theme());
+            }
+            if ("less_motion".equals(key)) Motion.setReduced(store.lessMotion());
+        };
+        store.onChange(listener);
     }
 }

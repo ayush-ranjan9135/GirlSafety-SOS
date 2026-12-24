@@ -35,7 +35,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Collections;
 
-/** Four presses must start an SOS from every tab, and practising them during setup must never start one. */
+/** Five presses must start an SOS from every tab, and practising them during setup must never start one. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-w411dp-h891dp-xhdpi")
@@ -48,7 +48,7 @@ public class VolumeKeysTest {
         app = RuntimeEnvironment.getApplication();
         FakeFirebase.start(app);
         store = new SafetyStore(app);
-        store.saveContacts(Collections.singletonList(new Contact("Maa", "9876543210")), false);
+        store.saveContacts(Collections.singletonList(new Contact("Maa", "9876543210")));
         shadowOf(app).grantPermissions(Manifest.permission.SEND_SMS, Manifest.permission.ACCESS_FINE_LOCATION);
         Live.phase = Live.Phase.IDLE;
     }
@@ -67,15 +67,15 @@ public class VolumeKeysTest {
     }
 
     @Test
-    public void fourPressesStartAnSosFromEveryTab() {
+    public void fivePressesStartAnSosFromEveryTab() {
         for (int tab : new int[]{R.id.tab_home, R.id.tab_contacts, R.id.tab_tools, R.id.tab_settings}) {
             Activity main = Robolectric.buildActivity(MainActivity.class,
                     new Intent(app, MainActivity.class).putExtra(MainActivity.EXTRA_TAB, tab)).setup().get();
-            for (int i = 0; i < 3; i++) press(main, 1000 + i * 500);
-            assertNull("three presses", startedSos());
-            press(main, 2500);
+            for (int i = 0; i < 4; i++) press(main, 1000 + i * 500);
+            assertNull("four presses", startedSos());
+            press(main, 3000);
             Intent sos = startedSos();
-            assertNotNull("four presses", sos);
+            assertNotNull("five presses", sos);
             assertEquals(GuardService.SOURCE_VOLUME, sos.getStringExtra(SosActivity.EXTRA_SOURCE));
         }
     }
@@ -84,7 +84,7 @@ public class VolumeKeysTest {
     public void switchedOffMeansOff() {
         store.setVolumeKeysInApp(false);
         Activity main = Robolectric.buildActivity(MainActivity.class).setup().get();
-        for (int i = 0; i < 4; i++) press(main, 1000 + i * 500);
+        for (int i = 0; i < 5; i++) press(main, 1000 + i * 500);
         assertNull(startedSos());
     }
 
@@ -95,7 +95,7 @@ public class VolumeKeysTest {
         next.performClick();
         next.performClick();
         assertEquals(2, ((ViewFlipper) setup.findViewById(R.id.steps)).getDisplayedChild());
-        for (int i = 0; i < 4; i++) press(setup, 1000 + i * 500);
+        for (int i = 0; i < 5; i++) press(setup, 1000 + i * 500);
         assertEquals(app.getString(R.string.practice_done),
                 ((TextView) setup.findViewById(R.id.practice_status)).getText().toString());
         assertNull(startedSos());
