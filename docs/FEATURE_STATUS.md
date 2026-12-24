@@ -20,13 +20,13 @@ to five presses.
 | Trusted Circle, invitations | Not started | Needs Cloud Functions, see roadmap |
 | Journey Guardian | **New**, built | Destination, chosen contacts, questions on the way, unconfirmed arrival. Progress is by time only: no route, distance or traffic |
 | Safety timer | Built | **New:** pause (30 minutes at most), cancel, time to answer, SOS or a calmer text |
-| Fake call | Partly | Name and delay. No picture or ringtone choice |
-| Siren, flashlight | Built | No screen flash |
-| Voice SOS | Not started | |
+| Fake call | Built | **New:** picture (circle or full screen) and ringtone |
+| Siren, flashlight | Built | **New:** flashing screen, once a second |
+| Voice SOS | **New**, built | Android 12+ with on-device recognition. Not tested with a real microphone |
 | Evidence recording | Not started | |
 | Nearby help | Partly | Opens the maps app; no map or list of its own |
 | Community reports | Not started | Needs moderation |
-| Low battery text | Not started | The live map already shows the battery level |
+| Low battery text | **New**, built | Off by default. Once per journey, timer or share that contacts know about |
 | English, Hindi | Built | No Hinglish. Texts and the live page are in English |
 | Medical details | Built | Only sent if turned on |
 | Quick Settings tile, app shortcut | Built | |

@@ -84,10 +84,12 @@ public final class Notifications {
             boolean timed = session.isTimed();
             boolean journey = session.type == SafetySession.JOURNEY;
             boolean missed = session.missedAt != 0;
+            String text = c.getString(missed ? R.string.not_confirmed_text : journey ? R.string.notif_journey_text
+                    : timed ? R.string.notif_checkin_text : R.string.notif_share_text);
+            if (VoiceListener.state() == VoiceListener.State.LISTENING) text += " " + c.getString(R.string.voice_listening);
             NotificationCompat.Builder b = builder(c, CHANNEL_SESSION, SessionActivity.class).setOngoing(true)
                     .setContentTitle(c.getString(missed ? R.string.not_confirmed_title : title(session)))
-                    .setContentText(c.getString(missed ? R.string.not_confirmed_text : journey ? R.string.notif_journey_text
-                            : timed ? R.string.notif_checkin_text : R.string.notif_share_text))
+                    .setContentText(text).setStyle(new NotificationCompat.BigTextStyle().bigText(text)).setOnlyAlertOnce(true)
                     .setWhen(session.endsAt).setUsesChronometer(!missed).setChronometerCountDown(!missed)
                     .addAction(0, c.getString(done(session)),
                             action(c, GuardService.ACTION_SESSION_STOP));

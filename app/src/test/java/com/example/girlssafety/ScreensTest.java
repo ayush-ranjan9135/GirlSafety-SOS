@@ -30,6 +30,7 @@ import com.example.girlssafety.tools.GuideActivity;
 import com.example.girlssafety.tools.HelplinesActivity;
 import com.example.girlssafety.tools.NearbyActivity;
 import com.example.girlssafety.tools.SirenActivity;
+import com.example.girlssafety.tools.VoiceActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -39,6 +40,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowSpeechRecognizer;
 import org.robolectric.shadows.ShadowSubscriptionManager;
 
 import java.io.File;
@@ -96,13 +98,29 @@ public class ScreensTest {
                 ForgotPasswordActivity.class,
                 ReadinessActivity.class, HistoryActivity.class, ProfileActivity.class, PrivacyActivity.class,
                 SosActivity.class, FakeCallActivity.class, SirenActivity.class, HelplinesActivity.class,
-                NearbyActivity.class, GuideActivity.class)) {
+                NearbyActivity.class, GuideActivity.class, VoiceActivity.class)) {
             open(set, screen.getSimpleName(), new Intent(app, screen), screen);
         }
         for (int tab : new int[]{R.id.tab_contacts, R.id.tab_tools, R.id.tab_settings}) {
             open(set, app.getResources().getResourceEntryName(tab),
                     new Intent(app, MainActivity.class).putExtra(MainActivity.EXTRA_TAB, tab), MainActivity.class);
         }
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true);
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO);
+        store.setVoiceSos(true);
+        open(set, "VoiceOn", new Intent(app, VoiceActivity.class), VoiceActivity.class);
+        store.setVoiceSos(false);
+        Bitmap face = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888);
+        face.eraseColor(0xFFE0B040);
+        for (boolean full : new boolean[]{false, true}) {
+            try (FileOutputStream out = new FileOutputStream(store.fakePicture())) {
+                face.compress(Bitmap.CompressFormat.JPEG, 90, out);
+            }
+            store.setFakeFullPicture(full);
+            open(set, full ? "FakeCallFull" : "FakeCallPicture", new Intent(app, FakeCallActivity.class),
+                    FakeCallActivity.class);
+        }
+        store.fakePicture().delete();
         SafetySession timer = new SafetySession();
         timer.type = SafetySession.CHECK_IN;
         timer.note = "Cab home";
@@ -145,6 +163,11 @@ public class ScreensTest {
 
     private void open(String set, String name, Intent intent, Class<? extends Activity> type) throws IOException {
         ActivityController<? extends Activity> controller = Robolectric.buildActivity(type, intent).setup();
+        if (name.startsWith("FakeCallPicture") || name.startsWith("FakeCallFull")) {
+            controller.get().findViewById(R.id.btn_start).performClick();
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));
+            assertEquals(View.VISIBLE, controller.get().findViewById(R.id.incoming).getVisibility());
+        }
         // Long enough for the opening animations to finish.
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1200));
         View root = controller.get().getWindow().getDecorView();

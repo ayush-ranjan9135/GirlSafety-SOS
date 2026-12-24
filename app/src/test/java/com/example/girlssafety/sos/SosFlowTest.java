@@ -558,6 +558,60 @@ public class SosFlowTest {
         assertNull(Live.alert);
     }
 
+    private void battery(int percent, boolean charging) {
+        app.sendStickyBroadcast(new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", percent)
+                .putExtra("scale", 100).putExtra("plugged", charging ? 1 : 0));
+        pass(9);
+    }
+
+    private void followedJourney() {
+        SafetySession session = journey(60);
+        session.startedAt -= 60_000;
+        session.contactsInformed = true;
+        session.people.add(store.contacts().get(0).getId());
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        pass(9);
+        Live.sessionDispatch = null;
+    }
+
+    @Test
+    public void aLowBatteryIsToldOnceToThePeopleOfTheJourney() {
+        store.setBatteryTextPercent(15);
+        followedJourney();
+        battery(16, false);
+        battery(12, true);
+        assertNull("not above the limit and not while charging", Live.sessionDispatch);
+        battery(14, false);
+        assertEquals(1, Live.sessionDispatch.recipients.size());
+        assertTrue(told(0), told(0).contains("is at 14% battery"));
+        Dispatch first = Live.sessionDispatch;
+        battery(9, false);
+        assertSame("only once", first, Live.sessionDispatch);
+    }
+
+    @Test
+    public void aLowBatteryIsNotToldUnlessTurnedOn() {
+        followedJourney();
+        battery(5, false);
+        assertNull(Live.sessionDispatch);
+        store.setBatteryTextPercent(15);
+        GuardService.updateBattery();
+        pass(9);
+        assertNotNull("turning it on applies to the running journey", Live.sessionDispatch);
+    }
+
+    @Test
+    public void aPrivateTimerStaysPrivateWhenTheBatteryIsLow() {
+        store.setBatteryTextPercent(30);
+        SafetySession session = session(SafetySession.CHECK_IN, 60);
+        session.startedAt -= 60_000;
+        store.saveSession(session);
+        send(GuardService.ACTION_SESSION_START);
+        battery(5, false);
+        assertNull(Live.sessionDispatch);
+    }
+
     @Test
     public void anAppUpdateKeepsTheCheckInTimerArmed() {
         session(SafetySession.CHECK_IN, 30);

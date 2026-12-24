@@ -25,7 +25,7 @@ public final class AccountData {
                 "live_sos", "live_link", "timer_sos", "journey_sos"}) {
             SETTINGS.put(key, Boolean.class);
         }
-        for (String key : new String[]{"countdown", "countdown_volume", "sos_updates", "theme", "timer_grace", "journey_grace", "journey_checks",
+        for (String key : new String[]{"countdown", "countdown_volume", "sos_updates", "theme", "timer_grace", "journey_grace", "journey_checks", "battery_text",
                 SafetyStore.HISTORY_CLEARED}) {
             SETTINGS.put(key, Long.class);
         }

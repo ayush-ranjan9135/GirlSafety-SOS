@@ -7,7 +7,7 @@ One milestone is finished and tested before the next one starts. Details per fea
 | 1 | Core emergency system | Built. Real-phone tests open | Deploy, then test on phones |
 | 2 | Live location | Live map built. Trusted Circle open | Trusted Circle needs a decision, see below |
 | 3 | Journey protection | Built. Real-phone tests open | Test on phones |
-| 4 | Personal safety tools | Fake call, siren, flashlight work | Low battery text, caller picture and ringtone |
+| 4 | Personal safety tools | Built. Real-phone tests open | Test Voice SOS on several phones |
 | 5 | Wider ecosystem | Hindi, medical details work | Home screen widget, evidence recording |
 | 6 | Production readiness | Security review started | Application ID, signing, store declarations |
 
@@ -18,5 +18,5 @@ One milestone is finished and tested before the next one starts. Details per fea
 2. **Community reports and safety maps.** They need people who moderate every day. Without them, false reports can harm
    someone. Recommendation: leave out until there is a moderator.
 3. **Voice SOS.** Listening in the background needs a permanent microphone notification, battery, and an offline speech model.
-   Recommendation: build it only for the time the app is open or a timer is running.
+   **Decided:** it listens only while the app is open or a timer or journey runs.
 4. **Evidence recording.** Recording laws differ by place. Get advice before release.

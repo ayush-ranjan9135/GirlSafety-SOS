@@ -48,6 +48,8 @@ public final class SafetySession {
     public long missedAt;
     /** Whether that text went out; false after a crash in between. */
     public boolean missedTold;
+    /** Whether contacts were told that the battery is low, so they hear it only once. */
+    public boolean batteryTold;
 
     /** Whether contacts are told when the user does not answer in time. */
     public boolean isTimed() {
@@ -122,7 +124,7 @@ public final class SafetySession {
                     .put("interval", intervalMinutes).put("informed", contactsInformed)
                     .put("from", from).put("to", to).put("grace", graceMs).put("sos", sosIfMissed)
                     .put("checks", checkMinutes).put("nextCheck", nextCheckAt).put("paused", pausedUntil)
-                    .put("missed", missedAt).put("missedTold", missedTold)
+                    .put("missed", missedAt).put("missedTold", missedTold).put("batteryTold", batteryTold)
                     .put("liveMap", liveMap).put("people", new JSONArray(people))
                     .toString();
         } catch (JSONException e) {
@@ -151,6 +153,7 @@ public final class SafetySession {
             s.pausedUntil = o.optLong("paused");
             s.missedAt = o.optLong("missed");
             s.missedTold = o.optBoolean("missedTold");
+            s.batteryTold = o.optBoolean("batteryTold");
             JSONArray people = o.optJSONArray("people");
             for (int i = 0; people != null && i < people.length(); i++) s.people.add(people.getString(i));
             return s;

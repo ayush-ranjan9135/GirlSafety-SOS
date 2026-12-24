@@ -32,6 +32,7 @@ Policy details checked on 23 December 2026. Check them again before you submit.
 | SMS permissions | Core use: *Physical safety / emergency alerts to send SMS*. Only `SEND_SMS` is requested. This is an exception that Google reviews and can refuse. |
 | AccessibilityService | Not an accessibility tool. Used to detect five presses of Volume Up. Needs a short video of the disclosure and consent. **This is the most likely reason for rejection.** If refused, remove `SafetyAccessibilityService`; the tile, shortcut and in-app keys still work. |
 | Foreground service, location | SOS, check-in timer and location share. Started by the user, visible in a notification, stops when finished. Needs a video. |
+| Foreground service, microphone | Voice SOS during a timer or journey that the user started with the app open. Optional, off by default, shown in the notification. Needs a video. If Google refuses, remove the type and permission; Voice SOS then works only with the app open. |
 | Background location | The app does not request `ACCESS_BACKGROUND_LOCATION`. A missed check-in alert uses location from a service the user started. |
 
 ## Data safety form
@@ -42,6 +43,7 @@ Policy details checked on 23 December 2026. Check them again before you submit.
 | Contacts (names, numbers, relationship) | Yes, optional | No | Only with an account |
 | Name, app settings, SOS history (no places) | Yes, optional | Name is sent by SMS at the user's request | Only with an account |
 | Precise location | Yes, optional | Sent by SMS or live link at the user's request | Stored only while a live map link is on, end-to-end encrypted, latest position only. Check Google's current wording. |
+| Audio | No | No | Voice SOS is processed on the phone and not stored |
 | Health info (blood group, medical notes) | Yes, optional | Sent by SMS only after opt-in | Only with an account, if filled in |
 
 Encrypted in transit: yes for Firebase, **no for SMS**. Deletion: in the app and through your web page.

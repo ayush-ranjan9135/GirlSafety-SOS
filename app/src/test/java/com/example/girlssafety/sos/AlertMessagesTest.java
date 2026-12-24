@@ -73,7 +73,8 @@ public class AlertMessagesTest {
                 AlertMessages.journeyStarted("Priya", journey(), FRESH, NOW, NOW), AlertMessages.answered("Priya", journey()),
                 AlertMessages.notConfirmed("Rahul", "Priya", journey(), OLD, NOW), AlertMessages.newTime("Priya", NOW),
                 AlertMessages.notConfirmed("Rahul", "Priya", new SafetySession(), null, NOW),
-                AlertMessages.stillNotConfirmed("Priya", journey()), AlertMessages.cancelled("Priya", journey())};
+                AlertMessages.stillNotConfirmed("Priya", journey()), AlertMessages.cancelled("Priya", journey()),
+                AlertMessages.lowBattery("Priya", 14, OLD, NOW), AlertMessages.lowBattery("Priya", 14, null, NOW)};
         for (String text : all) {
             for (char c : text.toCharArray()) assertTrue("'" + c + "' in " + text, GSM.indexOf(c) >= 0);
         }
@@ -101,6 +102,15 @@ public class AlertMessagesTest {
         early.endsAt = NOW + 300_000;
         assertTrue(AlertMessages.notConfirmed("Maa", "Priya", early, OLD, NOW)
                 .contains("did not answer a safety check on the way to Home"));
+    }
+
+    @Test
+    public void theLowBatteryTextNeverCallsAPositionCurrent() {
+        String fresh = AlertMessages.lowBattery("Priya", 14, FRESH, NOW);
+        assertTrue(fresh, fresh.contains("The phone of Priya is at 14% battery"));
+        assertTrue(fresh, fresh.contains("Last known location: https://maps.google.com/?q=28.61390,77.20900"));
+        assertTrue(!fresh.contains("Current"));
+        assertTrue(AlertMessages.lowBattery("Priya", 14, OLD, NOW).contains(" old: https"));
     }
 
     /** Repeated updates must fit one SMS so five contacts stay under Android's 30-per-30-minutes limit. */

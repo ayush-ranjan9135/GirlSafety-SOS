@@ -11,7 +11,7 @@ One document per account. Only that user can read or write it.
 | userId | string | Same as the document name |
 | contacts | list of strings | Numbers, read by version 1. At most 100 |
 | people | list of maps | id, name, phone, relationship, isPrimary, createdAt, updatedAt |
-| settings | map | At most 30. New: `live_sos`, `live_link`, `timer_grace`, `timer_sos`, `journey_grace`, `journey_sos`, `journey_checks`. The start and destination of a journey are never uploaded |
+| settings | map | At most 30. New: `live_sos`, `live_link`, `timer_grace`, `timer_sos`, `journey_grace`, `journey_sos`, `journey_checks`, `battery_text`. Voice SOS settings and the fake call picture and ringtone stay on the phone. The start and destination of a journey are never uploaded |
 | history | list of maps | time, source, cancelled, reached, total, **seen**. At most 20 |
 | updatedAt | timestamp | |
 

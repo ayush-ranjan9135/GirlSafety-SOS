@@ -19,7 +19,9 @@ import com.example.girlssafety.data.AccountSync;
 import com.example.girlssafety.data.LiveShare;
 import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.sos.AlertMessages;
+import com.example.girlssafety.sos.GuardService;
 import com.example.girlssafety.sos.Live;
+import com.example.girlssafety.tools.VoiceActivity;
 import com.example.girlssafety.ui.BaseActivity;
 import com.example.girlssafety.ui.Motion;
 import com.example.girlssafety.ui.Rows;
@@ -38,6 +40,7 @@ import java.util.function.IntConsumer;
 public class SettingsFragment extends Fragment {
     private static final int[] COUNTDOWNS = {0, 3, 5, 10};
     private static final int[] UPDATES = {0, 5, 10, 15};
+    private static final int[] BATTERY = {0, 10, 15, 20, 30};
     private static final long SIGN_OUT_LIMIT_MS = 10_000;
     private static final long LINKS_LIMIT_MS = 4_000;
     private static final String[] LANGUAGES = {"", "en", "hi"};
@@ -98,6 +101,13 @@ public class SettingsFragment extends Fragment {
                 store.sirenWithSos(), store::setSirenWithSos);
         Rows.addSwitch(card, R.drawable.ic_shield, R.string.volume_in_app, R.string.volume_in_app_text,
                 store.volumeKeysInApp(), store::setVolumeKeysInApp);
+        Rows.add(card, R.drawable.ic_mic, R.string.voice_title, R.string.voice_row, v -> go(VoiceActivity.class));
+        Rows.add(card, R.drawable.ic_battery, getString(R.string.battery_setting), battery(store.batteryTextPercent()),
+                v -> choose(R.string.battery_setting, BATTERY, store.batteryTextPercent(), this::battery,
+                        percent -> {
+                            store.setBatteryTextPercent(percent);
+                            GuardService.updateBattery();
+                        }));
         Rows.add(card, R.drawable.ic_history, R.string.history_title, R.string.history_row, v -> go(HistoryActivity.class));
 
         Rows.header(list, R.string.settings_app);
@@ -178,6 +188,10 @@ public class SettingsFragment extends Fragment {
 
     private String updates(int minutes) {
         return minutes == 0 ? getString(R.string.updates_none) : getString(R.string.updates_every, minutes);
+    }
+
+    private String battery(int percent) {
+        return percent == 0 ? getString(R.string.battery_never) : getString(R.string.battery_at, percent);
     }
 
     private void editText(int title, int help, String current, Consumer<String> save) {

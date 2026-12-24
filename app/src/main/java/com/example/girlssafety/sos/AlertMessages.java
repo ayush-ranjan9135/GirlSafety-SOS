@@ -73,6 +73,13 @@ public final class AlertMessages {
                 + location(fix, now);
     }
 
+    /** Always called the last known location: soon there may be no newer one. */
+    public static String lowBattery(String name, int percent, Fix fix, long now) {
+        return "The phone of " + who(name) + " is at " + percent + "% battery and may switch off soon.\n"
+                + (fix == null ? "Last known location not available." : "Last known location"
+                + (fix.isFresh(now) ? "" : ", " + age(now - fix.timeMs) + " old") + ": " + link(fix));
+    }
+
     /** @param toldAt when contacts would hear about a missing confirmation, which is later than the arrival time */
     public static String journeyStarted(String name, SafetySession s, Fix fix, long now, long toldAt) {
         return who(name) + " is travelling" + (s.from.isEmpty() ? "" : " from " + s.from) + " to " + s.to
@@ -149,14 +156,18 @@ public final class AlertMessages {
     /** States the age of an old position instead of passing it off as current. */
     static String location(Fix fix, long now) {
         if (fix == null) return "Location not available.";
+        return (fix.isFresh(now) ? "Current location: " : "Last known location, " + age(now - fix.timeMs) + " old: ")
+                + link(fix);
+    }
+
+    private static String link(Fix fix) {
         String link = String.format(Locale.US, "https://maps.google.com/?q=%.5f,%.5f",
                 fix.latitude, fix.longitude);
         String detail = clock(fix.timeMs);
         if (fix.accuracyMeters > 0) {
             detail = "within " + Math.max(1, Math.round(fix.accuracyMeters)) + " m, " + detail;
         }
-        if (fix.isFresh(now)) return "Current location: " + link + " (" + detail + ")";
-        return "Last known location, " + age(now - fix.timeMs) + " old: " + link + " (" + detail + ")";
+        return link + " (" + detail + ")";
     }
 
     static String age(long ms) {

@@ -3,10 +3,13 @@ package com.example.girlssafety.sos;
 import android.Manifest;
 import android.app.Notification;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -62,6 +65,7 @@ public class GuardService extends Service {
     /** How an SOS was started. Stored in the history. */
     public static final String SOURCE_BUTTON = "button";
     public static final String SOURCE_VOLUME = "volume";
+    public static final String SOURCE_VOICE = "voice";
     static final String SOURCE_CHECK_IN = "check_in";
 
     private static final long LOCATION_WAIT_MS = 8_000;
@@ -84,7 +88,14 @@ public class GuardService extends Service {
     private static final int FALLBACK_INTERVAL_MINUTES = 15;
     private static final long WAKE_LOCK_MS = 13 * 60 * 60_000L;
 
+    /** Speech is misheard more easily than a button is pressed by mistake, so there is always time to cancel. */
+    private static final int MIN_VOICE_COUNTDOWN_SECONDS = 5;
+    /** The first text about a timer or journey goes out before one about the battery. */
+    private static final long BATTERY_WAIT_MS = 30_000L;
+
     private static boolean running;
+    /** The running service, for calls from this process that Android would refuse as a new start. */
+    private static GuardService current;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Object alertTimers = new Object();
@@ -94,6 +105,10 @@ public class GuardService extends Service {
     private boolean updatesScheduled;
     private boolean sessionScheduled;
     private boolean tellingMissed;
+    /** Whether Android lets the service use the microphone while no screen is open. */
+    private boolean microphone;
+    private boolean shownListening;
+    private BroadcastReceiver battery;
     private String source = SOURCE_BUTTON;
     /** Position found while the countdown was running, so the alert need not wait for one. */
     private Fix early;
@@ -103,12 +118,42 @@ public class GuardService extends Service {
     private Runnable stopFollowing;
     private long followInterval;
     private final Runnable recordResult = this::recordResult;
+    private final Runnable showListening = this::showListening;
 
     // Entry points
 
     /** @return false when Android refused to start the service from the background */
     public static boolean trigger(Context context, String source) {
         return start(context, ACTION_TRIGGER, source);
+    }
+
+    /** Works with the screen off too, where Android would refuse to start a service. */
+    static void triggerByVoice(Context context) {
+        if (current == null) {
+            trigger(context, SOURCE_VOICE);
+            return;
+        }
+        current.beginCountdown(SOURCE_VOICE);
+        current.refresh();
+    }
+
+    /** Applies a new battery setting to what is running now. */
+    public static void updateBattery() {
+        if (current == null) return;
+        current.watchBattery(null);
+        current.watchBattery(current.store.session());
+    }
+
+    static boolean hasMicrophone() {
+        return current != null && current.microphone && current.store.session() != null
+                && current.store.session().isTimed();
+    }
+
+    /** Asks for the microphone after voice SOS was turned on or the app was opened during a timer. */
+    public static void updateMicrophone() {
+        if (current != null && !current.microphone && VoiceListener.isWantedFor(current, current.store.session())) {
+            current.goForeground();
+        }
     }
 
     public static void tell(Context context, Situation situation) {
@@ -209,12 +254,14 @@ public class GuardService extends Service {
     public void onCreate() {
         super.onCreate();
         running = true;
+        current = this;
         store = new SafetyStore(this);
         PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
         wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GirlsSafety:Guard");
         wakeLock.setReferenceCounted(false);
         wakeLock.acquire(WAKE_LOCK_MS);
         Live.listen(recordResult);
+        Live.listen(showListening);
     }
 
     @Override
@@ -270,7 +317,11 @@ public class GuardService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        current = null;
         Live.unlisten(recordResult);
+        Live.unlisten(showListening);
+        watchBattery(null);
+        VoiceListener.update(this);
         handler.removeCallbacksAndMessages(null);
         if (stopFollowing != null) stopFollowing.run();
         if (Live.alertMap != null) Live.alertMap.release();
@@ -296,6 +347,10 @@ public class GuardService extends Service {
     private void goForeground() {
         Notification notification = Notifications.ongoing(this, store.session());
         boolean canLocate = Locator.hasPermission(this);
+        // Android allows the microphone only to an app that is open, or that already has it.
+        microphone = canLocate && VoiceListener.isWantedFor(this, store.session())
+                && (microphone || VoiceListener.isAppOpen()) && goForegroundWithMicrophone(notification);
+        if (microphone) return;
         if (canLocate || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             try {
                 ServiceCompat.startForeground(this, Notifications.ONGOING_ID, notification,
@@ -314,6 +369,30 @@ public class GuardService extends Service {
                 Log.w(TAG, "Short service refused: " + e.getClass().getSimpleName());
             }
         }
+    }
+
+    /** Kept apart from the usual start: losing the microphone must never cost the alert its location. */
+    private boolean goForegroundWithMicrophone(Notification notification) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false;
+        try {
+            ServiceCompat.startForeground(this, Notifications.ONGOING_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            return true;
+        } catch (IllegalStateException | SecurityException e) {
+            Log.w(TAG, "Microphone service type refused: " + e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    /** The notification says so whenever the app is listening. */
+    private void showListening() {
+        boolean listening = VoiceListener.state() == VoiceListener.State.LISTENING;
+        // The recognition starts over every few seconds; only a real change is worth an update.
+        if (listening == shownListening || VoiceListener.state() == VoiceListener.State.WAITING) return;
+        shownListening = listening;
+        if (Live.isAlertRunning() || store.session() == null) return;
+        getSystemService(android.app.NotificationManager.class)
+                .notify(Notifications.ONGOING_ID, Notifications.ongoing(this, store.session()));
     }
 
     /** Updates the notification and screens, and stops the service once nothing is running. */
@@ -363,7 +442,7 @@ public class GuardService extends Service {
         Live.resetAlert();
         source = startedBy == null ? SOURCE_BUTTON : startedBy;
         early = null;
-        int seconds = SOURCE_VOLUME.equals(source) ? store.volumeCountdownSeconds() : store.countdownSeconds();
+        int seconds = countdownSeconds();
         if (seconds == 0) {
             fire(null);
             return;
@@ -412,7 +491,12 @@ public class GuardService extends Service {
     }
 
     private long countdownLength() {
-        return 1000L * (SOURCE_VOLUME.equals(source) ? store.volumeCountdownSeconds() : store.countdownSeconds());
+        return 1000L * countdownSeconds();
+    }
+
+    private int countdownSeconds() {
+        if (SOURCE_VOICE.equals(source)) return Math.max(MIN_VOICE_COUNTDOWN_SECONDS, store.countdownSeconds());
+        return SOURCE_VOLUME.equals(source) ? store.volumeCountdownSeconds() : store.countdownSeconds();
     }
 
     private void withLocation(String missedNote, Fix fix) {
@@ -624,6 +708,55 @@ public class GuardService extends Service {
         if (session == null) return;
         scheduleDue(session);
         scheduleSessionUpdate(session);
+        watchBattery(session);
+    }
+
+    // Low battery
+
+    /** Android reports changes by itself, so nothing is polled. Registered only if somebody would be told. */
+    private void watchBattery(SafetySession session) {
+        boolean wanted = session != null && session.contactsInformed && !session.batteryTold
+                && store.batteryTextPercent() > 0;
+        if (!wanted && battery != null) {
+            unregisterReceiver(battery);
+            battery = null;
+        } else if (wanted && battery == null) {
+            battery = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent state) {
+                    onBattery(state);
+                }
+            };
+            // Only Android itself can send this broadcast.
+            registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        }
+    }
+
+    private void onBattery(Intent state) {
+        SafetySession session = store.session();
+        int level = state.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = state.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        if (battery == null || session == null || session.batteryTold || level < 0 || scale <= 0) return;
+        int percent = level * 100 / scale;
+        if (percent > store.batteryTextPercent() || state.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                || !canSendSms(this)) return;
+        long wait = session.startedAt + BATTERY_WAIT_MS - System.currentTimeMillis();
+        if (wait > 0) {
+            postSession(() -> onBattery(state), wait);
+            return;
+        }
+        session.batteryTold = true;
+        store.saveSession(session);
+        watchBattery(null);
+        Locator.locate(this, LOCATION_WAIT_MS, found -> {
+            SafetySession now = store.session();
+            if (now == null || now.startedAt != session.startedAt) return;
+            long time = System.currentTimeMillis();
+            Live.sessionDispatch = SmsSender.send(this, now.missedAt != 0 ? followers(now)
+                            : now.chosenFrom(store.contacts()), AlertMessages.lowBattery(store.name(), percent,
+                            Fix.better(found, Live.sessionFix, time), time), true);
+            Live.changed();
+        });
     }
 
     /** Leaves the location texts alone: answering often must not keep pushing them back. */
@@ -805,6 +938,7 @@ public class GuardService extends Service {
     }
 
     private void clearSession() {
+        watchBattery(null);
         closeSessionMap();
         store.saveSession(null);
         handler.removeCallbacksAndMessages(sessionTimers);

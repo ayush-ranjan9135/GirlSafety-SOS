@@ -14,11 +14,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Voice SOS, only after the user turns it on -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Android 8.0 only: SmsManager wrongly requires it on that release. -->
     <uses-permission
         android:name="android.permission.READ_PHONE_STATE"
         android:maxSdkVersion="26" />
 
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
@@ -28,6 +34,12 @@
     <uses-feature
         android:name="android.hardware.camera.flash"
         android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:name=".App"
@@ -109,6 +121,9 @@
             android:exported="false"
             android:showWhenLocked="true" />
         <activity
+            android:name=".tools.VoiceActivity"
+            android:exported="false" />
+        <activity
             android:name=".tools.HelplinesActivity"
             android:exported="false" />
         <activity
@@ -134,7 +149,7 @@
         <service
             android:name=".sos.GuardService"
             android:exported="false"
-            android:foregroundServiceType="location|shortService" />
+            android:foregroundServiceType="location|microphone|shortService" />
 
         <!-- Uploads account changes that could not be saved while offline -->
         <service

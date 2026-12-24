@@ -63,6 +63,21 @@
                     android:layout_marginTop="8dp"
                     app:selectionRequired="true"
                     app:singleSelection="true" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Card.List"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp">
+
+                    <LinearLayout
+                        android:id="@+id/options"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:divider="@drawable/divider_inset"
+                        android:orientation="vertical"
+                        android:showDividers="middle" />
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </ScrollView>
 
@@ -92,6 +107,16 @@
         android:focusable="true"
         android:visibility="gone" />
 
+    <!-- Darkened so the white name stays readable on any picture -->
+    <ImageView
+        android:id="@+id/full_picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:foreground="#80000000"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/incoming"
         android:layout_width="match_parent"
@@ -101,6 +126,15 @@
         android:paddingTop="96dp"
         android:paddingBottom="64dp"
         android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/incoming_picture"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:layout_marginBottom="16dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/incoming_name"
@@ -195,6 +229,15 @@
         android:paddingTop="96dp"
         android:paddingBottom="64dp"
         android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/call_picture"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:layout_marginBottom="16dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/call_name"

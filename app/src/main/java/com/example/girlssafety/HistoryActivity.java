@@ -32,9 +32,11 @@ public class HistoryActivity extends BaseActivity {
         DateFormat format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
         ViewGroup card = entries.isEmpty() ? list : Rows.card(list);
         for (SosHistory.Entry e : entries) {
-            int icon = GuardService.SOURCE_VOLUME.equals(e.source) ? R.drawable.ic_volume
+            int icon = GuardService.SOURCE_VOICE.equals(e.source) ? R.drawable.ic_mic
+                    : GuardService.SOURCE_VOLUME.equals(e.source) ? R.drawable.ic_volume
                     : GuardService.SOURCE_BUTTON.equals(e.source) ? R.drawable.ic_shield : R.drawable.ic_timer;
-            int how = GuardService.SOURCE_VOLUME.equals(e.source) ? R.string.history_volume
+            int how = GuardService.SOURCE_VOICE.equals(e.source) ? R.string.voice_title
+                    : GuardService.SOURCE_VOLUME.equals(e.source) ? R.string.history_volume
                     : GuardService.SOURCE_BUTTON.equals(e.source) ? R.string.history_button : R.string.history_check_in;
             Rows.add(card, icon, format.format(new Date(e.time)), getString(how) + ". "
                     + (e.cancelled ? getString(R.string.history_cancelled)

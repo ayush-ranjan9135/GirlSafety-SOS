@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 
 import com.example.girlssafety.Contact;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -25,10 +26,15 @@ public final class SafetyStore {
     /** Time of the entry that describes the running SOS. */
     private static final String HISTORY_ENTRY = "history_entry";
 
+    /** Only on this phone, never in the account: a permission, a private phrase and files that exist here. */
+    private static final String[] PHONE_ONLY = {"voice_sos", "voice_phrase", "fake_ringtone", "fake_full"};
+
     private final SharedPreferences prefs;
+    private final File fakePicture;
 
     public SafetyStore(Context context) {
         prefs = context.getApplicationContext().getSharedPreferences("safety", Context.MODE_PRIVATE);
+        fakePicture = new File(context.getApplicationContext().getFilesDir(), "caller.jpg");
     }
 
     // Contacts
@@ -108,6 +114,8 @@ public final class SafetyStore {
     public void clearAccount() {
         SharedPreferences.Editor edit = prefs.edit();
         for (String key : AccountData.SETTINGS.keySet()) edit.remove(key);
+        for (String key : PHONE_ONLY) edit.remove(key);
+        fakePicture.delete();
         edit.remove(CONTACTS).remove("history").remove(HISTORY_ENTRY).remove("live_to_delete").remove(LiveShare.ALERT)
                 .remove(LiveShare.SESSION).commit();
         detachAccount();
@@ -375,6 +383,56 @@ public final class SafetyStore {
         prefs.edit().putString("fake_caller", name).apply();
     }
 
+    /** The caller's picture; the file exists only when one was chosen. */
+    public File fakePicture() {
+        return fakePicture;
+    }
+
+    /** Address of the chosen ringtone, or empty for the phone's own. */
+    public String fakeRingtone() {
+        return prefs.getString("fake_ringtone", "");
+    }
+
+    public void setFakeRingtone(String uri) {
+        prefs.edit().putString("fake_ringtone", uri).apply();
+    }
+
+    /** Whether the picture fills the call screen instead of a circle above the name. */
+    public boolean fakeFullPicture() {
+        return prefs.getBoolean("fake_full", false);
+    }
+
+    public void setFakeFullPicture(boolean on) {
+        prefs.edit().putBoolean("fake_full", on).apply();
+    }
+
+    /** Off until the user turns it on. */
+    public boolean voiceSos() {
+        return prefs.getBoolean("voice_sos", false);
+    }
+
+    public void setVoiceSos(boolean on) {
+        prefs.edit().putBoolean("voice_sos", on).apply();
+    }
+
+    /** The user's own phrase, or empty for the standard one. */
+    public String voicePhrase() {
+        return prefs.getString("voice_phrase", "");
+    }
+
+    public void setVoicePhrase(String phrase) {
+        prefs.edit().putString("voice_phrase", phrase).apply();
+    }
+
+    /** Battery percentage at which the people of a journey, timer or share are told; 0 never tells them. */
+    public int batteryTextPercent() {
+        return prefs.getInt("battery_text", 0);
+    }
+
+    public void setBatteryTextPercent(int percent) {
+        prefs.edit().putInt("battery_text", percent).apply();
+    }
+
     public boolean onboarded() {
         return prefs.getBoolean("onboarded", false);
     }
@@ -392,6 +450,7 @@ public final class SafetyStore {
     }
 
     public void clearAll() {
+        fakePicture.delete();
         prefs.edit().clear().commit();
     }
 }

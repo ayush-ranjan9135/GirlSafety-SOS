@@ -63,6 +63,17 @@
                 app:icon="@drawable/ic_flash"
                 app:iconGravity="textStart"
                 android:text="@string/torch_on" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_flash_screen"
+                style="@style/Button.Large.Tonal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="72dp"
+                app:icon="@drawable/ic_theme"
+                app:iconGravity="textStart"
+                android:text="@string/screen_flash" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

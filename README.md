@@ -23,7 +23,9 @@
 - **Journey**: say where you are going and when you arrive. If you do not confirm, your contacts get a text that your arrival is not confirmed, with your latest location. It is not an SOS unless you choose that.
 - **Location sharing** by SMS for a set time, with the people you choose. Contacts need no app and no internet.
 - **Live map link** (optional, needs an account): opens in any browser and moves with you until you stop. In an SOS, contacts can press "I have seen this" and you see who did. Off for SOS until you turn it on.
-- **Fake call, siren, flashlight, helplines and official complaint sites (India), nearby help, safety guide.**
+- **Voice SOS** (optional, Android 12+): say your own phrase while the app is open or a timer or journey runs. Works offline; nothing is recorded.
+- **Low battery text** (optional) to the people following a journey, timer or share.
+- **Fake call** with your own picture and ringtone, **siren, flashlight, helplines and official complaint sites (India), nearby help, safety guide.**
 - **SOS check**: shows whether contacts, permissions and location are ready, and sends a test text.
 - **English and Hindi**, light and dark theme, and a "Less motion" switch.
 
