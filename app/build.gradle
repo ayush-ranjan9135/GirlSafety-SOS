@@ -22,6 +22,7 @@ android {
         versionName "3.0"
         manifestPlaceholders = [cleartext: "false"]
         buildConfigField "String", "FIREBASE_EMULATOR", "\"\""
+        buildConfigField "boolean", "VOLUME_EVERYWHERE", "true"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -69,6 +70,15 @@ android {
                 buildConfigField "String", "FIREBASE_EMULATOR", "\"${project.property("firebaseEmulator")}\""
                 manifestPlaceholders = [cleartext: "true"]
             }
+        }
+        // For downloads outside Google Play: Play Protect blocks those in some countries when they contain an
+        // accessibility service, so src/download removes it. Volume keys then work only inside the app.
+        download {
+            signingConfig signingConfigs.debug
+            debuggable false
+            versionNameSuffix "-download"
+            buildConfigField "boolean", "VOLUME_EVERYWHERE", "false"
+            matchingFallbacks = ["release"]
         }
     }
 

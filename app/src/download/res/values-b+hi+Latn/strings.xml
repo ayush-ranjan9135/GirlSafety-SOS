@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces the texts that offer volume keys in every app -->
+<resources>
+    <string name="volume_card_in_app">App ki main screens par 5 baar dabana kaam karta hai. App ke bahar widget ya Quick Settings tile use karein.</string>
+    <string name="volume_card_off">Off. Settings mein on karein.</string>
+    <string name="volume_in_app_text">App ki main screens par 5 baar dabane se SOS shuru hota hai</string>
+    <string name="practice_text">Volume Up 5 baar dabayein aur SOS shuru hota hai. Abhi try karein. Yeh sirf practice hai, kuch nahi bheja jata. Setup ke baad yeh app ki main screens par kaam karta hai. App ke bahar home screen widget ya Quick Settings tile use karein.</string>
+</resources>

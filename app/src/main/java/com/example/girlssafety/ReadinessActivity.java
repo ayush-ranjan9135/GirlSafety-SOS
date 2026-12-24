@@ -42,7 +42,8 @@ public class ReadinessActivity extends BaseActivity {
         permissions = new PermissionRequester(this);
         store = new SafetyStore(this);
         page = findViewById(R.id.list);
-        if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_VOLUME, false)) showVolumeTriggerDisclosure();
+        if (BuildConfig.VOLUME_EVERYWHERE && savedInstanceState == null
+                && getIntent().getBooleanExtra(EXTRA_VOLUME, false)) showVolumeTriggerDisclosure();
     }
 
     @Override
@@ -95,8 +96,10 @@ public class ReadinessActivity extends BaseActivity {
 
         Rows.header(page, R.string.ready_recommended);
         list = Rows.card(page);
-        item(r.volumeTrigger, R.string.volume_trigger_title, getString(R.string.volume_trigger_summary),
-                v -> showVolumeTriggerDisclosure());
+        if (BuildConfig.VOLUME_EVERYWHERE) {
+            item(r.volumeTrigger, R.string.volume_trigger_title, getString(R.string.volume_trigger_summary),
+                    v -> showVolumeTriggerDisclosure());
+        }
         item(r.battery, R.string.ready_battery, getString(R.string.ready_battery_text),
                 r.battery ? null : v -> open(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
         View row = Rows.add(list, R.drawable.ic_sms, getString(R.string.test_title), testStatus(),
