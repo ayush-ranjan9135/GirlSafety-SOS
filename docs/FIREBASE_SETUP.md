@@ -3,7 +3,7 @@
 The app uses the Firebase project in `app/google-services.json` (`girls-safety-sos`). It was set up on
 24 December 2026 to replace `girls-safety-1ca35`, which nobody could open any more. Accounts from the old project do not exist here.
 
-**Done:** database in Mumbai (`asia-south1`, cannot be changed), rules, email sign-in, web pages. **Open:** step 3, the reset email.
+**Done:** database in Mumbai (`asia-south1`, cannot be changed), rules, email sign-in, web pages. **Open:** step 3, the reset email, blocked by Firebase.
 Until then it uses Firebase's plain default text and page.
 
 ## 1. Sign-in method
@@ -35,23 +35,34 @@ never came back online. They cannot be read after their end time either way. Che
 
 ## 3. The reset email
 
-Do step 2 first, otherwise the logo and the link in the email lead nowhere.
+> **Blocked by Firebase, 25 December 2026.** Saving any change answers "Email template updates are currently unavailable for this
+> project. For assistance with template changes, contact Firebase support." Until support unlocks it, people get Firebase's plain text.
+> Ask here: <https://firebase.google.com/support/troubleshooter/contact>. Text to send:
+>
+> *Project girls-safety-sos: saving the password reset template in Authentication > Templates fails with "Email template updates are
+> currently unavailable for this project". Please allow template updates. We want to set the sender name, subject, message and action
+> URL for the password reset email of our Android safety app, Girls Safety. The emails are only sent when a user asks for them.*
+
+Do step 2 first, otherwise the logo and the link in the email are out of date.
 
 Firebase console > Authentication > Templates > Password reset > edit:
 
 | Field | Value |
 |---|---|
 | Sender name | `Girls Safety` |
-| Reply-to | An address you read. The email tells people to reply for help. |
-| Subject | `Reset Your Girls Safety Account Password` |
+| Reply-to | Leave empty. A reply would contain the reset link; the email names a contact address instead |
+| Subject | `Reset your Girls Safety password` |
 | Message | The whole content of `firebase/email/password-reset.html` |
 | Customize action URL | `https://girls-safety-sos.web.app/account/` |
 
-The action URL is shared by all Firebase emails. The page passes other kinds on to Firebase's own page.
+The action URL is shared by all Firebase emails. The page passes other kinds on to Firebase's own page. The design is explained in
+[EMAIL_DESIGN.md](EMAIL_DESIGN.md).
 
-By default the email comes from `noreply@girls-safety-sos.firebaseapp.com`, which often lands in spam. For a public
-release, add your own domain (**Customize domain** on the same screen, needs DNS records) or your own mail server
-(**Templates > SMTP settings**). Type the SMTP password only in the console, never in this repo.
+**Sender.** Emails come from `noreply@girls-safety-sos.firebaseapp.com`. Checked in DNS on 24 December 2026: SPF and DKIM records exist, a DMARC
+record does not. For a public release, add your own domain (**Customize domain** on the same screen) and set SPF, DKIM and DMARC
+there, or use your own mail server (**Templates > SMTP settings**). Type the SMTP password only in the console, never in this repo.
+
+The free plan sends at most 150 reset emails a day.
 
 ## 4. Check it for real
 
@@ -63,7 +74,7 @@ release, add your own domain (**Customize domain** on the same screen, needs DNS
 ## How it works
 
 - Firebase creates the one-time code, limits how often emails can be asked for, checks the code and stores only a hash of
-  the password. The code works once and expires after one hour. The app adds a one-minute pause between requests.
+  the password. The code works once and expires; Firebase does not publish after how long. The app adds a one-minute pause between requests.
 - `firebase/hosting/account/` is the page behind the link. It sends the code and the new password straight to Firebase.
 - `emergencyContacts/{uid}` in Firestore holds one account: `userId`, `contacts` (numbers only, read by version 1),
   `people` (`id`, `name`, `phone`, `relationship`, `isPrimary`, `createdAt`, `updatedAt`), `settings`, `history` and
@@ -76,6 +87,9 @@ release, add your own domain (**Customize domain** on the same screen, needs DNS
 Needs Node.js and Java.
 
 ```bash
+# Emails and reset page, no Firebase needed
+node --test firebase/test/email.test.mjs
+
 # Rules, reset and account deletion page, automatic
 firebase emulators:exec --project demo-girls "node --test firebase/test/backend.test.mjs"
 

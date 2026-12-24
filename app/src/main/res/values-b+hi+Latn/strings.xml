@@ -424,7 +424,7 @@
     <string name="forgot_intro">Apne account ka email likhein. Naya password chunne ke liye hum link bhejenge.</string>
     <string name="send_reset_link">Reset link bhejein</string>
     <string name="reset_sent_title">Apna email dekhein</string>
-    <string name="reset_sent_text">Agar %1$s ka account hai, to reset link aa raha hai. Yeh ek baar, ek ghante tak chalta hai. Spam folder bhi dekhein.</string>
+    <string name="reset_sent_text">Agar %1$s ka account hai, to reset link aa raha hai. Yeh sirf ek baar chalta hai aur kuch samay baad band ho jata hai. Spam folder bhi dekhein.</string>
     <string name="reset_again">Phir se bhejein</string>
     <string name="reset_again_in">%1$d s mein phir bhejein</string>
     <string name="back_to_sign_in">Sign in par wapas</string>

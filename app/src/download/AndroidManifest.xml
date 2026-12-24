@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- See the download build type in app/build.gradle. lintDownload then reports missing foreground service
+             types by mistake; VolumeKeysTest checks that they are there. -->
+        <service
+            android:name=".SafetyAccessibilityService"
+            tools:node="remove" />
+    </application>
+
+</manifest>

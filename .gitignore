@@ -11,6 +11,12 @@ hs_err_pid*.log
 .idea/
 *.iml
 
+# Secrets of other tools, not used by the app
+.env
+.env.*
+!.env.example
+*service-account*.json
+
 # Release signing - never commit
 keystore.properties
 *.jks

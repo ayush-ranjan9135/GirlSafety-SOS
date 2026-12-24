@@ -50,6 +50,32 @@ not used in the release build.
 `adb shell input keyevent` does not reach accessibility services. Use the `uinput` tool, and send another key first: the first
 event gets a wrong time.
 
+## Password reset email and repository, 25 December 2026
+
+| Check | Result |
+|---|---|
+| App tests, lint, both builds | 153 tests: 149 passed, 4 skipped. 0 errors, 142 warnings. Both builds succeed |
+| Emails and reset page without Firebase (`email.test.mjs`) | 9 of 9 passed: link never shown as text, only known placeholders, no invented expiry, contrast, size; expired, used, invalid and missing codes; code removed from the address bar |
+| Database rules, reset code and account deletion against local Firebase | 8 of 8 passed. A used code is refused |
+| Email in Chrome | Light, dark, 700 and 360 px, images blocked, without style block: good |
+| README links and pictures | All local ones exist. All web links answered, LinkedIn refused the automatic check |
+| Secrets in the changes | None found |
+
+**Not done:** the email in a real inbox, because Firebase blocks changing it ([setup, step 3](FIREBASE_SETUP.md#3-the-reset-email)). The new
+logo and page text are not on the live website yet. How long a real reset link lasts was not measured.
+
+## Download version, 25 December 2026
+
+| Check | Result |
+|---|---|
+| App tests, download and normal version | 156 each: 152 passed, 4 skipped |
+| Finished APK | No accessibility service, notification access, SMS reading or SMS receiving. Not debuggable. Same signing key as before |
+| Lint | Normal version 0 errors. `lintDownload` reports 4 missing service types by mistake; they are in the APK and a test checks them |
+
+Installed and started on the emulator without a crash. An SOS was not sent with this version there.
+
+**Not done:** installing it from a browser or chat app on a phone with Play Protect.
+
 ## Still to test on real phones
 
 After the Firebase deployment. Use friends who know that it is a test.

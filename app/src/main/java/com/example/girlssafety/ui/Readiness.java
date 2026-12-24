@@ -8,6 +8,7 @@ import android.text.TextUtils;
 
 import androidx.core.app.NotificationManagerCompat;
 
+import com.example.girlssafety.BuildConfig;
 import com.example.girlssafety.SafetyAccessibilityService;
 import com.example.girlssafety.data.Locator;
 import com.example.girlssafety.data.SafetyStore;
@@ -45,6 +46,7 @@ public final class Readiness {
     }
 
     private static boolean isVolumeTriggerOn(Context c) {
+        if (!BuildConfig.VOLUME_EVERYWHERE) return false; // Android may still list it from the full version.
         String enabled = Settings.Secure.getString(c.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (TextUtils.isEmpty(enabled)) return false;

@@ -1,0 +1,12 @@
+name: Idea
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: { label: "Which situation should it help in?" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: "What should the app do?" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: "Could somebody misuse it, or could it put a user at risk?" }

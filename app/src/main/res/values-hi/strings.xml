@@ -424,7 +424,7 @@
     <string name="forgot_intro">अपने खाते का ईमेल लिखें। हम नया पासवर्ड चुनने का लिंक भेजेंगे।</string>
     <string name="send_reset_link">रीसेट लिंक भेजें</string>
     <string name="reset_sent_title">अपना ईमेल देखें</string>
-    <string name="reset_sent_text">अगर %1$s से खाता है, तो रीसेट लिंक भेज दिया गया है। यह एक बार और एक घंटे तक काम करता है। स्पैम फ़ोल्डर भी देखें।</string>
+    <string name="reset_sent_text">अगर %1$s से खाता है, तो रीसेट लिंक भेज दिया गया है। यह सिर्फ़ एक बार काम करता है और कुछ समय बाद बंद हो जाता है। स्पैम फ़ोल्डर भी देखें।</string>
     <string name="reset_again">फिर भेजें</string>
     <string name="reset_again_in">%1$d सेकंड में फिर भेजें</string>
     <string name="back_to_sign_in">साइन इन पर वापस जाएँ</string>
