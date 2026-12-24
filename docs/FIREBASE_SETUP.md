@@ -1,8 +1,10 @@
 # Firebase setup
 
-The app uses the Firebase project in `app/google-services.json` (`girls-safety-1ca35`). Until the steps below are done on
-the live project, the app still works, but reset emails use Firebase's plain default text and page, and the
-database rules are whatever was set in the console before.
+The app uses the Firebase project in `app/google-services.json` (`girls-safety-sos`). It was set up on
+24 December 2026 to replace `girls-safety-1ca35`, which nobody could open any more. Accounts from the old project do not exist here.
+
+**Done:** database in Mumbai (`asia-south1`, cannot be changed), rules, email sign-in, web pages. **Open:** step 3, the reset email.
+Until then it uses Firebase's plain default text and page.
 
 ## 1. Sign-in method
 
@@ -16,17 +18,17 @@ Firebase console > Authentication:
 
 ```bash
 firebase login
-firebase deploy --only firestore:rules,hosting --project girls-safety-1ca35
+firebase deploy --only firestore:rules,auth,hosting --project girls-safety-sos
 ```
 
 This replaces the live rules with `firestore.rules`. Look at the current ones in the console first if another app uses
 the same project.
 
-Check: <https://girls-safety-1ca35.web.app/account/> opens and says "This link no longer works" (there is no code in
-that address), and <https://girls-safety-1ca35.web.app/logo.png> shows the logo used in the email.
-<https://girls-safety-1ca35.web.app/live/> must say "This link is incomplete". Live map links work only after this step.
+Check: <https://girls-safety-sos.web.app/account/> opens and says "This link no longer works" (there is no code in
+that address), and <https://girls-safety-sos.web.app/logo.png> shows the logo used in the email.
+<https://girls-safety-sos.web.app/live/> must say "This link is incomplete". Live map links work only after this step.
 
-<https://girls-safety-1ca35.web.app/delete-account/> must show the form. Try it with a test account.
+<https://girls-safety-sos.web.app/delete-account/> must show the form. Try it with a test account.
 
 Optional: Firestore > Time-to-live, collection `liveShares`, field `expiresAt`. It removes the rare leftovers of phones that
 never came back online. They cannot be read after their end time either way. Check the pricing of this feature first.
@@ -43,11 +45,11 @@ Firebase console > Authentication > Templates > Password reset > edit:
 | Reply-to | An address you read. The email tells people to reply for help. |
 | Subject | `Reset Your Girls Safety Account Password` |
 | Message | The whole content of `firebase/email/password-reset.html` |
-| Customize action URL | `https://girls-safety-1ca35.web.app/account/` |
+| Customize action URL | `https://girls-safety-sos.web.app/account/` |
 
 The action URL is shared by all Firebase emails. The page passes other kinds on to Firebase's own page.
 
-By default the email comes from `noreply@girls-safety-1ca35.firebaseapp.com`, which often lands in spam. For a public
+By default the email comes from `noreply@girls-safety-sos.firebaseapp.com`, which often lands in spam. For a public
 release, add your own domain (**Customize domain** on the same screen, needs DNS records) or your own mail server
 (**Templates > SMTP settings**). Type the SMTP password only in the console, never in this repo.
 
@@ -81,7 +83,7 @@ firebase emulators:exec --project demo-girls "node --test firebase/test/backend.
 firebase emulators:exec --only auth,firestore --project demo-girls "./gradlew testDebugUnitTest --tests *BackendTest -PfirebaseEmulator=127.0.0.1"
 
 # The app on an Android emulator against a local backend
-firebase emulators:start --project girls-safety-1ca35
+firebase emulators:start --project girls-safety-sos
 ./gradlew installDebug -PfirebaseEmulator=10.0.2.2
 ```
 

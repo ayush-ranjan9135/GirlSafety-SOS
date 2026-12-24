@@ -24,8 +24,8 @@ Policy details checked on 24 December 2026. Check them again before you submit.
 - [ ] In Firebase Authentication, turn on email enumeration protection. Consider App Check for Firestore.
 - [ ] **Finish the privacy policy and the terms** in `docs/`: your name, support email, date, minimum age, liability. Then
       `node firebase/build-pages.mjs` makes both web pages. It refuses while anything is open. Deploy hosting again.
-- [ ] Enter both required addresses in the Play Console: `https://girls-safety-1ca35.web.app/privacy/` and
-      `https://girls-safety-1ca35.web.app/delete-account/`. The deletion page is built and works without the app.
+- [ ] Enter both required addresses in the Play Console: `https://girls-safety-sos.web.app/privacy/` and
+      `https://girls-safety-sos.web.app/delete-account/`. The deletion page is built and works without the app.
 - [ ] **New personal developer account?** Google asks for a closed test with at least 12 testers for 14 days in a row before the
       first public release ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)). Plan two to three weeks.
 - [ ] Build: `./gradlew bundleRelease`. Output: `app/build/outputs/bundle/release/app-release.aab`.

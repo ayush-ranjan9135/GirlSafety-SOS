@@ -31,7 +31,9 @@ Read again: service, alarms, SMS, account, live links, recordings, nearby search
 
 ## Open
 
-- [ ] Deploy the rules. **Until then the live database uses unknown rules.**
+- [x] Rules deployed on 24 December 2026. Checked from outside without an account: reading, listing and writing are refused, and asking
+      for a reset email does not tell whether an address has an account.
+- [ ] The old project `girls-safety-1ca35` cannot be opened, so its data and rules could not be checked or deleted.
 - [ ] Turn on email enumeration protection and App Check. Rules alone cannot limit how many links one account makes.
 - [ ] Encrypt the medical notes in the account document. Today they are protected by the rules and Firebase's own storage encryption.
 - [x] Dependencies checked on 24 December 2026: 141 libraries against osv.dev. One hit, `guava` 32.1.3 (GHSA-xxph-c9ww-hj94).

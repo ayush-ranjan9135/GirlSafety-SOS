@@ -12,7 +12,7 @@ to five presses.
 | SOS history | Built | Without places, on purpose. Now with how many people have seen it |
 | Share by SMS for a chosen time | Built | |
 | Choose who gets a share, own end time | **New**, built | Up to 12 hours |
-| Live map link in a browser | **New**, built, **not deployed** | Needs an account |
+| Live map link in a browser | **New**, built, page is live | Needs an account. Not yet tried with the live project |
 | Live map in SOS | **New**, built | Off until turned on in Settings |
 | Live map in a check-in timer | **New**, built | Continues if the check-in is missed |
 | Share the link by WhatsApp or another app | **New**, built | |
@@ -32,5 +32,5 @@ to five presses.
 | Quick Settings tile, app shortcut | Built | |
 | Home screen widget | **New**, built | SOS button and what is running. At least 3 seconds to cancel. The live map state is not shown |
 | Wearable | Not built | Needs a separate watch app and a real watch to test on |
-| Account deletion on the web | **New**, built, **not deployed** | Required by Google Play |
-| Account sync, sign-out, reset email | Built | Reset page and email **not deployed** |
+| Account deletion on the web | **New**, built, page is live | Required by Google Play |
+| Account sync, sign-out, reset email | Built | Reset page is live; the email text **is still to be set in the console** |

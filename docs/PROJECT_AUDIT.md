@@ -25,7 +25,7 @@ fake call, siren, flashlight, helplines, nearby search in the maps app, medical 
 
 - No live map, no way for a contact to answer an alert, no choice of recipients or own end time for a share. **Done now.**
 - No server code: Firestore rules are the only backend logic. Push messages between users need Cloud Functions.
-- The live rules, reset page and live map page are **not deployed**.
+- The rules, reset page and live map page are live since 24 December 2026, in a new Firebase project. The reset email text is still open.
 - `com.example.girlssafety` cannot be published on Google Play.
 - Tests run on the computer. Real SMS, GPS and phone makers' battery savers are untested with the current version.
 - Build caches (`.gradle/`, `.idea/`) are committed to Git.
