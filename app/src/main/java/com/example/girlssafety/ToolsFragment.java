@@ -18,6 +18,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.sos.SessionActivity;
+import com.example.girlssafety.tools.EvidenceActivity;
 import com.example.girlssafety.tools.FakeCallActivity;
 import com.example.girlssafety.tools.GuideActivity;
 import com.example.girlssafety.tools.HelplinesActivity;
@@ -55,13 +56,12 @@ public class ToolsFragment extends Fragment {
                 SessionActivity.intent(host, SafetySession.CHECK_IN));
         tool(R.drawable.ic_location, R.string.share_title, R.string.share_row,
                 SessionActivity.intent(host, SafetySession.SHARE));
-        // The cards come in pairs, so the third tool of this group is a row below them.
-        if (wide) group = Rows.card(list);
-        color(Rows.add(group, R.drawable.ic_map, R.string.journey_title, R.string.journey_row,
-                v -> startActivity(SessionActivity.intent(host, SafetySession.JOURNEY))).findViewById(R.id.row_icon));
+        third(R.drawable.ic_map, R.string.journey_title, R.string.journey_row,
+                SessionActivity.intent(host, SafetySession.JOURNEY));
         group(R.string.tools_now, R.color.avatar_2, R.color.on_avatar_2);
         tool(R.drawable.ic_call_incoming, R.string.fake_call_title, R.string.fake_call_row, FakeCallActivity.class);
         tool(R.drawable.ic_volume, R.string.siren_title, R.string.siren_row, SirenActivity.class);
+        third(R.drawable.ic_mic, R.string.evidence_title, R.string.evidence_row, new Intent(host, EvidenceActivity.class));
         group(R.string.tools_help, R.color.avatar_3, R.color.on_avatar_3);
         tool(R.drawable.ic_map, R.string.nearby_title, R.string.nearby_row, NearbyActivity.class);
         tool(R.drawable.ic_phone, R.string.helplines_title, R.string.helplines_row, HelplinesActivity.class);
@@ -116,6 +116,12 @@ public class ToolsFragment extends Fragment {
         about.setTextColor(front);
         card.setOnClickListener(v -> startActivity(screen));
         group.addView(card);
+    }
+
+    /** The cards come in pairs, so the third tool of a group is a row below them. */
+    private void third(int icon, int title, int text, Intent screen) {
+        if (wide) group = Rows.card(list);
+        color(Rows.add(group, icon, title, text, v -> startActivity(screen)).findViewById(R.id.row_icon));
     }
 
     private void color(ImageView tile) {

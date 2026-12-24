@@ -24,10 +24,12 @@
 - **Location sharing** by SMS for a set time, with the people you choose. Contacts need no app and no internet.
 - **Live map link** (optional, needs an account): opens in any browser and moves with you until you stop. In an SOS, contacts can press "I have seen this" and you see who did. Off for SOS until you turn it on.
 - **Voice SOS** (optional, Android 12+): say your own phrase while the app is open or a timer or journey runs. Works offline; nothing is recorded.
+- **Sound recording** that you start yourself: encrypted, kept on this phone, never uploaded.
+- **Home screen widget** with an SOS button and the running timer, journey or share.
 - **Low battery text** (optional) to the people following a journey, timer or share.
 - **Fake call** with your own picture and ringtone, **siren, flashlight, helplines and official complaint sites (India), nearby help, safety guide.**
 - **SOS check**: shows whether contacts, permissions and location are ready, and sends a test text.
-- **English and Hindi**, light and dark theme, and a "Less motion" switch.
+- **English, Hindi and Hinglish**, light and dark theme, and a "Less motion" switch.
 
 An account is optional. It saves contacts, profile, settings and SOS history to Firebase and brings them back after signing in. Signing out removes them from the phone. Alerts always use the copy on the phone, so an SOS never waits for the internet.
 

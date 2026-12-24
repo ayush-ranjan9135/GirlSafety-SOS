@@ -91,7 +91,7 @@ public final class Live {
         LISTENERS.remove(listener);
     }
 
-    static void changed() {
+    public static void changed() {
         HANDLER.post(() -> {
             for (Runnable r : LISTENERS) r.run();
         });

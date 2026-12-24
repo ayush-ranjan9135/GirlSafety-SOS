@@ -14,10 +14,13 @@ import androidx.core.content.ContextCompat;
 
 import com.example.girlssafety.R;
 import com.example.girlssafety.data.SafetySession;
+import com.example.girlssafety.tools.EvidenceActivity;
+import com.example.girlssafety.tools.RecorderService;
 
 public final class Notifications {
     static final int ONGOING_ID = 1;
     static final int PROMPT_ID = 2;
+    public static final int RECORDING_ID = 3;
     private static final String CHANNEL_ALERT = "sos";
     private static final String CHANNEL_SESSION = "session";
     private static final String CHANNEL_PROMPT = "check_in";
@@ -98,6 +101,16 @@ public final class Notifications {
         }
         return builder(c, CHANNEL_SESSION, SosActivity.class)
                 .setContentTitle(c.getString(R.string.app_name)).build();
+    }
+
+    public static Notification recording(Context c, long since) {
+        PendingIntent stop = PendingIntent.getService(c, 0, new Intent(c, RecorderService.class)
+                .setAction(RecorderService.ACTION_STOP), PendingIntent.FLAG_IMMUTABLE);
+        return builder(c, CHANNEL_SESSION, EvidenceActivity.class).setOngoing(true).setSmallIcon(R.drawable.ic_mic)
+                .setContentTitle(c.getString(R.string.evidence_running))
+                .setContentText(c.getString(R.string.evidence_running_text))
+                .setWhen(since).setUsesChronometer(true)
+                .addAction(0, c.getString(R.string.evidence_stop), stop).build();
     }
 
     /** Name of what is running. */

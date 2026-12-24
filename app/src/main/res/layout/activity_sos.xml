@@ -146,6 +146,17 @@
                         app:icon="@drawable/ic_share" />
                 </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_record"
+                    style="@style/Button.Large.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/evidence_start"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_mic"
+                    app:iconGravity="textStart" />
+
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Card.List"
                     android:layout_width="match_parent"

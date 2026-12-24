@@ -17,6 +17,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 /** What one account leaves on the phone must be gone for the next one, and must be back after signing in again. */
 @RunWith(RobolectricTestRunner.class)
@@ -46,7 +47,7 @@ public class SafetyStoreAccountTest {
         store.clearAccount();
         assertTrue(store.contacts().isEmpty());
         assertTrue(store.history().isEmpty());
-        assertEquals("", store.name() + store.bloodGroup() + store.medicalForAlert() + store.sosMessage()
+        assertEquals("", store.name() + store.bloodGroup() + store.medicalForAlert(null) + store.sosMessage()
                 + store.sosCondition());
         assertEquals(5, store.countdownSeconds());
         assertFalse(store.sirenWithSos());
@@ -65,7 +66,7 @@ public class SafetyStoreAccountTest {
         assertEquals("Maa", store.contacts().get(0).getName());
         assertEquals("9876543211", store.contacts().get(1).getPhoneNumber());
         assertEquals("Priya", store.name());
-        assertEquals("Blood group B+, Asthma", store.medicalForAlert());
+        assertEquals("Blood group B+, Asthma", store.medicalForAlert(null));
         assertEquals("Check the hostel", store.sosMessage());
         assertEquals("I am being followed", store.sosCondition());
         assertEquals(3, store.countdownSeconds());
@@ -78,11 +79,11 @@ public class SafetyStoreAccountTest {
     @Test
     public void dataThatNeverReachedTheAccountStillDoesNotGoToTheNextOne() {
         store.clearAccount();
-        AccountSync.claim(store, "userA"); // Signed in without internet, so there was no first sync.
+        AccountSync.claim(app, store, "userA"); // Signed in without internet, so there was no first sync.
         store.saveContacts(Arrays.asList(new Contact("Maa", "9876543210")));
-        AccountSync.claim(store, "userA");
+        AccountSync.claim(app, store, "userA");
         assertEquals("the same person signing in again keeps it", 1, store.contacts().size());
-        AccountSync.claim(store, "userB");
+        AccountSync.claim(app, store, "userB");
         assertTrue(store.contacts().isEmpty());
         assertNull(store.syncedUid());
         assertEquals("userB", store.ownerUid());
@@ -90,9 +91,43 @@ public class SafetyStoreAccountTest {
 
     @Test
     public void contactsAddedBeforeTheFirstSignInAreKept() {
-        AccountSync.claim(store, "userA");
+        AccountSync.claim(app, store, "userA");
         assertEquals(2, store.contacts().size());
         assertEquals("Priya", store.name());
+    }
+
+    @Test
+    public void onlyChosenPeopleGetTheMedicalDetails() {
+        Contact maa = store.contacts().get(0);
+        Contact asha = store.contacts().get(1);
+        store.saveMedical("Penicillin", "Inhaler is in my bag", Collections.emptySet());
+        String all = "Blood group B+, Allergies: Penicillin, Asthma, Please note: Inhaler is in my bag";
+        assertEquals(all, store.medicalForAlert(maa));
+        assertEquals(all, store.medicalForAlert(null));
+        store.saveMedical("Penicillin", "", Collections.singleton(maa.getId()));
+        assertEquals("Blood group B+, Allergies: Penicillin, Asthma", store.medicalForAlert(maa));
+        assertEquals("", store.medicalForAlert(asha));
+        assertEquals("a text for nobody in particular", "", store.medicalForAlert(null));
+        store.saveProfile("Priya", "B+", "Asthma", false);
+        assertEquals("", store.medicalForAlert(maa));
+    }
+
+    @Test
+    public void recordingsBelongToOneAccount() throws Exception {
+        Evidence.deleteAll(app);
+        assertTrue(Evidence.create(app, 1000).createNewFile());
+        AccountSync.claim(app, store, "userA");
+        assertTrue(Evidence.create(app, 2000).createNewFile());
+        assertEquals("made before signing in, so it moves along", 2, Evidence.list(app).size());
+        assertEquals(2000, Evidence.startedAt(Evidence.list(app).get(0)));
+        store.clearAccount();
+        assertTrue(Evidence.list(app).isEmpty());
+        AccountSync.claim(app, store, "userB");
+        assertTrue("another person must not see them", Evidence.list(app).isEmpty());
+        AccountSync.claim(app, store, "userA");
+        assertEquals(2, Evidence.list(app).size());
+        Evidence.deleteAll(app);
+        assertTrue(Evidence.list(app).isEmpty());
     }
 
     @Test

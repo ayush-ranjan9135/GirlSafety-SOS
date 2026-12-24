@@ -23,12 +23,13 @@ to five presses.
 | Fake call | Built | **New:** picture (circle or full screen) and ringtone |
 | Siren, flashlight | Built | **New:** flashing screen, once a second |
 | Voice SOS | **New**, built | Android 12+ with on-device recognition. Not tested with a real microphone |
-| Evidence recording | Not started | |
-| Nearby help | Partly | Opens the maps app; no map or list of its own |
-| Community reports | Not started | Needs moderation |
+| Sound recording | **New**, built | Started by hand only, encrypted, up to 1 hour, on this phone only. Play, save a copy, delete. No video and no cloud backup. Never made with a real microphone yet |
+| Nearby help | **New**, mostly | List with distance, phone number, directions and date of the last map change, from OpenStreetMap. The maps app is still one tap away. No map drawn in the app and no free-text search. Few women's centres are in the map: one within 25 km of central Delhi |
+| Community reports | **Not built, on purpose** | Needs somebody who moderates every day, see roadmap |
 | Low battery text | **New**, built | Off by default. Once per journey, timer or share that contacts know about |
-| English, Hindi | Built | No Hinglish. Texts and the live page are in English |
-| Medical details | Built | Only sent if turned on |
+| English, Hindi, Hinglish | Built, Hinglish is **new** | Machine-written, not yet read by a fluent speaker. Alert texts and the live page are in English |
+| Medical details | Built | **New:** allergies, what helpers should know, and choosing which contacts get them. Only sent if turned on |
 | Quick Settings tile, app shortcut | Built | |
-| Home screen widget, wearable | Not started | |
+| Home screen widget | **New**, built | SOS button and what is running. At least 3 seconds to cancel. The live map state is not shown |
+| Wearable | Not built | Needs a separate watch app and a real watch to test on |
 | Account sync, sign-out, reset email | Built | Reset page and email **not deployed** |

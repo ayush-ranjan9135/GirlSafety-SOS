@@ -16,11 +16,14 @@ import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.girlssafety.data.AccountSync;
+import com.example.girlssafety.data.Evidence;
 import com.example.girlssafety.data.LiveShare;
 import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.sos.AlertMessages;
 import com.example.girlssafety.sos.GuardService;
 import com.example.girlssafety.sos.Live;
+import com.example.girlssafety.sos.SosWidget;
+import com.example.girlssafety.tools.RecorderService;
 import com.example.girlssafety.tools.VoiceActivity;
 import com.example.girlssafety.ui.BaseActivity;
 import com.example.girlssafety.ui.Motion;
@@ -43,7 +46,7 @@ public class SettingsFragment extends Fragment {
     private static final int[] BATTERY = {0, 10, 15, 20, 30};
     private static final long SIGN_OUT_LIMIT_MS = 10_000;
     private static final long LINKS_LIMIT_MS = 4_000;
-    private static final String[] LANGUAGES = {"", "en", "hi"};
+    private static final String[] LANGUAGES = {"", "en", "hi", "hi-Latn"};
 
     private SafetyStore store;
     private ViewGroup list;
@@ -108,6 +111,9 @@ public class SettingsFragment extends Fragment {
                             store.setBatteryTextPercent(percent);
                             GuardService.updateBattery();
                         }));
+        Rows.add(card, R.drawable.ic_grid, R.string.widget_title, R.string.widget_text, v -> {
+            if (!SosWidget.offer(host)) host.toast(R.string.widget_by_hand);
+        });
         Rows.add(card, R.drawable.ic_history, R.string.history_title, R.string.history_row, v -> go(HistoryActivity.class));
 
         Rows.header(list, R.string.settings_app);
@@ -228,6 +234,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private String languageName(String tag) {
+        if (tag.startsWith("hi-Latn")) return "Hinglish";
         if (tag.startsWith("hi")) return "हिन्दी";
         if (tag.startsWith("en")) return "English";
         return getString(R.string.language_system);
@@ -286,6 +293,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void finishSignOut() {
+        RecorderService.stop(host);
         AccountSync.signOut(host);
         Live.dismissEnded();
         host.startActivities(new Intent[]{
@@ -306,6 +314,8 @@ public class SettingsFragment extends Fragment {
     }
 
     private void finishErase() {
+        RecorderService.stop(host);
+        Evidence.deleteAll(host);
         AccountSync.signOut(host);
         store.clearAll();
         AppCompatDelegate.setDefaultNightMode(store.theme());

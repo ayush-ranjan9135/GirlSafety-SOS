@@ -131,7 +131,7 @@ public class SessionReceiver extends BroadcastReceiver {
                 Live.fix = fix;
                 long now = System.currentTimeMillis();
                 Function<Contact, String> text = person -> AlertMessages.sos(person.getName(), store.name(),
-                        session.plan(), fix, now, store.medicalForAlert(), "", "");
+                        session.plan(), fix, now, store.medicalForAlert(person), "", "");
                 Live.alertText = text.apply(new Contact(""));
                 store.addHistory(GuardService.SOURCE_CHECK_IN, false, store.contacts().size());
                 Live.alert = SmsSender.send(context, store.contacts(), text, true);

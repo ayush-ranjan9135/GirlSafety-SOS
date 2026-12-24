@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat;
 import com.example.girlssafety.R;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
+import com.example.girlssafety.tools.RecorderService;
 
 import java.util.List;
 
@@ -120,7 +121,8 @@ public final class VoiceListener {
 
     /** Starts or stops listening to match what is running now. Safe to call at any time. */
     public static void update(Context context) {
-        boolean wanted = (openScreens > 0 || GuardService.hasMicrophone()) && !Live.isAlertRunning() && isOn(context);
+        boolean wanted = (openScreens > 0 || GuardService.hasMicrophone()) && !Live.isAlertRunning()
+                && RecorderService.startedAt() == 0 && isOn(context);
         if (!wanted) stop();
         else if (state == State.OFF) {
             language = 0;

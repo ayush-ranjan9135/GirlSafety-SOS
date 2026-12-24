@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Everything the app needs in an emergency, kept in app-private storage on the phone.
@@ -27,7 +28,8 @@ public final class SafetyStore {
     private static final String HISTORY_ENTRY = "history_entry";
 
     /** Only on this phone, never in the account: a permission, a private phrase and files that exist here. */
-    private static final String[] PHONE_ONLY = {"voice_sos", "voice_phrase", "fake_ringtone", "fake_full"};
+    private static final String[] PHONE_ONLY = {"voice_sos", "voice_phrase", "fake_ringtone", "fake_full",
+            "evidence_ok"};
 
     private final SharedPreferences prefs;
     private final File fakePicture;
@@ -287,13 +289,50 @@ public final class SafetyStore {
                 .putString("medical", medical.trim()).putBoolean("share_medical", share).apply();
     }
 
-    /** Medical line for the alert, or an empty string without consent. */
-    public String medicalForAlert() {
-        if (!shareMedical()) return "";
-        String blood = bloodGroup();
-        String notes = medicalNotes();
-        if (blood.isEmpty()) return notes;
-        return notes.isEmpty() ? "Blood group " + blood : "Blood group " + blood + ", " + notes;
+    public String allergies() {
+        return prefs.getString("allergies", "");
+    }
+
+    /** What helpers should know or do, in the user's words. */
+    public String instructions() {
+        return prefs.getString("instructions", "");
+    }
+
+    /** IDs of the contacts who may get the medical details. Empty means everyone on the list. */
+    public Set<String> medicalPeople() {
+        Set<String> ids = new HashSet<>();
+        for (String id : prefs.getString("medical_people", "").split(",")) if (!id.isEmpty()) ids.add(id);
+        return ids;
+    }
+
+    public void saveMedical(String allergies, String instructions, Set<String> people) {
+        prefs.edit().putString("allergies", allergies.trim()).putString("instructions", instructions.trim())
+                .putString("medical_people", String.join(",", new TreeSet<>(people))).apply();
+    }
+
+    /**
+     * Medical line for one person's alert. Empty without consent, or when this person was not chosen.
+     *
+     * @param person null for a text that is not meant for anybody in particular
+     */
+    public String medicalForAlert(Contact person) {
+        Set<String> chosen = medicalPeople();
+        if (!shareMedical() || !chosen.isEmpty() && (person == null || !chosen.contains(person.getId()))) return "";
+        List<String> parts = new ArrayList<>();
+        if (!bloodGroup().isEmpty()) parts.add("Blood group " + bloodGroup());
+        if (!allergies().isEmpty()) parts.add("Allergies: " + allergies());
+        if (!medicalNotes().isEmpty()) parts.add(medicalNotes());
+        if (!instructions().isEmpty()) parts.add("Please note: " + instructions());
+        return String.join(", ", parts);
+    }
+
+    /** Whether the user has read what recording sound means. */
+    public boolean evidenceAgreed() {
+        return prefs.getBoolean("evidence_ok", false);
+    }
+
+    public void setEvidenceAgreed() {
+        prefs.edit().putBoolean("evidence_ok", true).apply();
     }
 
     // Preferences

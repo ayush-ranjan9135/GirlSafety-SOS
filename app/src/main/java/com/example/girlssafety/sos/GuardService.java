@@ -66,6 +66,7 @@ public class GuardService extends Service {
     public static final String SOURCE_BUTTON = "button";
     public static final String SOURCE_VOLUME = "volume";
     public static final String SOURCE_VOICE = "voice";
+    public static final String SOURCE_WIDGET = "widget";
     static final String SOURCE_CHECK_IN = "check_in";
 
     private static final long LOCATION_WAIT_MS = 8_000;
@@ -90,6 +91,8 @@ public class GuardService extends Service {
 
     /** Speech is misheard more easily than a button is pressed by mistake, so there is always time to cancel. */
     private static final int MIN_VOICE_COUNTDOWN_SECONDS = 5;
+    /** The same for a widget, which is easily touched while swiping between home screens. */
+    private static final int MIN_WIDGET_COUNTDOWN_SECONDS = 3;
     /** The first text about a timer or journey goes out before one about the battery. */
     private static final long BATTERY_WAIT_MS = 30_000L;
 
@@ -442,7 +445,7 @@ public class GuardService extends Service {
         Live.resetAlert();
         source = startedBy == null ? SOURCE_BUTTON : startedBy;
         early = null;
-        int seconds = countdownSeconds();
+        int seconds = countdownSeconds(store, source);
         if (seconds == 0) {
             fire(null);
             return;
@@ -491,11 +494,12 @@ public class GuardService extends Service {
     }
 
     private long countdownLength() {
-        return 1000L * countdownSeconds();
+        return 1000L * countdownSeconds(store, source);
     }
 
-    private int countdownSeconds() {
+    static int countdownSeconds(SafetyStore store, String source) {
         if (SOURCE_VOICE.equals(source)) return Math.max(MIN_VOICE_COUNTDOWN_SECONDS, store.countdownSeconds());
+        if (SOURCE_WIDGET.equals(source)) return Math.max(MIN_WIDGET_COUNTDOWN_SECONDS, store.countdownSeconds());
         return SOURCE_VOLUME.equals(source) ? store.volumeCountdownSeconds() : store.countdownSeconds();
     }
 
@@ -519,7 +523,7 @@ public class GuardService extends Service {
         LiveShare map = Live.alertMap;
         if (map != null && fix != null) map.offer(fix, now);
         Function<Contact, String> text = person -> AlertMessages.withMap(AlertMessages.sos(person.getName(), store.name(), missedNote, fix,
-                now, store.medicalForAlert(), store.sosCondition(), store.sosMessage()),
+                now, store.medicalForAlert(person), store.sosCondition(), store.sosMessage()),
                 map == null ? null : map.link(person.getPhoneNumber().isEmpty() ? null : person));
         Live.alertText = text.apply(new Contact(""));
         store.setSosSent();

@@ -1,6 +1,7 @@
 package com.example.girlssafety;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.Manifest;
@@ -15,8 +16,14 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import com.example.girlssafety.data.Evidence;
+import com.example.girlssafety.data.Places;
+import com.example.girlssafety.sos.SosWidget;
+import com.example.girlssafety.tools.EvidenceActivity;
+import com.example.girlssafety.tools.PlacesActivity;
 import com.example.girlssafety.data.Fix;
 import com.example.girlssafety.data.SafetySession;
 import com.example.girlssafety.data.SafetyStore;
@@ -77,6 +84,13 @@ public class ScreensTest {
         openAll("small");
     }
 
+    @Test
+    @Config(qualifiers = "b+hi+Latn-w360dp-h740dp-xhdpi")
+    public void hinglish() throws IOException {
+        assertEquals("Wapas", RuntimeEnvironment.getApplication().getString(R.string.back));
+        openAll("hinglish");
+    }
+
     /** 1080x1920, a size Google Play accepts for screenshots. */
     @Test
     @Config(qualifiers = "en-w360dp-h640dp-xxhdpi")
@@ -98,13 +112,26 @@ public class ScreensTest {
                 ForgotPasswordActivity.class,
                 ReadinessActivity.class, HistoryActivity.class, ProfileActivity.class, PrivacyActivity.class,
                 SosActivity.class, FakeCallActivity.class, SirenActivity.class, HelplinesActivity.class,
-                NearbyActivity.class, GuideActivity.class, VoiceActivity.class)) {
+                NearbyActivity.class, GuideActivity.class, VoiceActivity.class, EvidenceActivity.class)) {
             open(set, screen.getSimpleName(), new Intent(app, screen), screen);
         }
         for (int tab : new int[]{R.id.tab_contacts, R.id.tab_tools, R.id.tab_settings}) {
             open(set, app.getResources().getResourceEntryName(tab),
                     new Intent(app, MainActivity.class).putExtra(MainActivity.EXTRA_TAB, tab), MainActivity.class);
         }
+        store.saveProfile("Priya", "B+", "Asthma", true);
+        open(set, "ProfileShared", new Intent(app, ProfileActivity.class), ProfileActivity.class);
+        assertTrue(Evidence.create(app, System.currentTimeMillis() - 90_000).createNewFile());
+        open(set, "EvidenceUnlocked", new Intent(app, EvidenceActivity.class), EvidenceActivity.class);
+        Evidence.deleteAll(app);
+        open(set, "Places", new Intent(app, PlacesActivity.class), PlacesActivity.class);
+        View widget = SosWidget.views(app).apply(app, new FrameLayout(app));
+        float scale = app.getResources().getDisplayMetrics().density;
+        widget.measure(View.MeasureSpec.makeMeasureSpec(Math.round(240 * scale), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(Math.round(80 * scale), View.MeasureSpec.EXACTLY));
+        widget.layout(0, 0, widget.getMeasuredWidth(), widget.getMeasuredHeight());
+        check(set + "/Widget", widget);
+        save(set, "Widget", widget);
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true);
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO);
         store.setVoiceSos(true);
@@ -168,6 +195,21 @@ public class ScreensTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11));
             assertEquals(View.VISIBLE, controller.get().findViewById(R.id.incoming).getVisibility());
         }
+        if (name.equals("EvidenceUnlocked")) {
+            // No screen lock in the test, so one tap shows the list.
+            ViewGroup list = controller.get().findViewById(R.id.list);
+            tap(list, controller.get().getString(R.string.evidence_show, 1));
+        }
+        if (name.equals("Places")) {
+            Places.Place station = new Places.Place();
+            station.name = "Rajendra Nagar Police Station";
+            station.meters = 640;
+            station.phone = "01125741234";
+            station.alwaysOpen = true;
+            Places.Place other = new Places.Place();
+            other.meters = 2_340;
+            ((PlacesActivity) controller.get()).show(Arrays.asList(station, other));
+        }
         // Long enough for the opening animations to finish.
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1200));
         View root = controller.get().getWindow().getDecorView();
@@ -184,6 +226,25 @@ public class ScreensTest {
             boolean shown = sos.getGlobalVisibleRect(visible) && visible.height() >= sos.getHeight();
             if (!shown) problems.add(set + ": the SOS button is not fully visible without scrolling");
         }
+        save(set, name, root);
+        controller.pause().stop().destroy();
+    }
+
+    private static boolean tap(View view, String text) {
+        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) {
+            View row = view;
+            while (!row.isClickable()) row = (View) row.getParent();
+            return row.performClick();
+        }
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                if (tap(((ViewGroup) view).getChildAt(i), text)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static void save(String set, String name, View root) throws IOException {
         Bitmap picture = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(picture));
         File folder = new File("build/screens/" + set);
@@ -191,7 +252,6 @@ public class ScreensTest {
         try (FileOutputStream out = new FileOutputStream(new File(folder, name + ".png"))) {
             picture.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
-        controller.pause().stop().destroy();
     }
 
     private void check(String screen, View view) {

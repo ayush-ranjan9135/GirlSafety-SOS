@@ -18,7 +18,8 @@ public final class AccountData {
     static final Map<String, Class<?>> SETTINGS = new HashMap<>();
 
     static {
-        for (String key : new String[]{"name", "blood", "medical", "sos_message", "sos_condition", "fake_caller"}) {
+        for (String key : new String[]{"name", "blood", "medical", "sos_message", "sos_condition", "fake_caller",
+                "allergies", "instructions", "medical_people"}) {
             SETTINGS.put(key, String.class);
         }
         for (String key : new String[]{"share_medical", "sos_siren", "volume_in_app", "less_motion",

@@ -20,9 +20,12 @@ import com.example.girlssafety.Contact;
 import com.example.girlssafety.R;
 import com.example.girlssafety.data.Fix;
 import com.example.girlssafety.data.SafetyStore;
+import com.example.girlssafety.tools.EvidenceActivity;
+import com.example.girlssafety.tools.RecorderService;
 import com.example.girlssafety.tools.SirenPlayer;
 import com.example.girlssafety.ui.BaseActivity;
 import com.example.girlssafety.ui.Motion;
+import com.example.girlssafety.ui.PermissionRequester;
 import com.example.girlssafety.ui.RingView;
 import com.example.girlssafety.ui.Rows;
 import com.google.android.material.button.MaterialButton;
@@ -82,6 +85,8 @@ public class SosActivity extends BaseActivity {
         findViewById(R.id.btn_safe).setOnClickListener(v -> confirmSafe());
         findViewById(R.id.btn_police).setOnClickListener(v -> dial(getString(R.string.emergency_number)));
         findViewById(R.id.btn_siren).setOnClickListener(v -> toggleSiren());
+        PermissionRequester permissions = new PermissionRequester(this);
+        findViewById(R.id.btn_record).setOnClickListener(v -> EvidenceActivity.toggle(this, permissions));
         findViewById(R.id.btn_other_app).setOnClickListener(v -> shareText());
         findViewById(R.id.btn_done).setOnClickListener(v -> close());
         ChipGroup situations = findViewById(R.id.situations);
@@ -219,6 +224,9 @@ public class SosActivity extends BaseActivity {
 
         MaterialButton siren = findViewById(R.id.btn_siren);
         siren.setText(SirenPlayer.isPlaying() ? R.string.siren_stop : R.string.siren);
+        show(R.id.btn_record, live || RecorderService.startedAt() != 0);
+        ((MaterialButton) findViewById(R.id.btn_record)).setText(RecorderService.startedAt() != 0
+                ? R.string.evidence_stop : R.string.evidence_start);
         fillRecipients(ended ? Live.allClear : Live.alert);
         showFix(live);
         showSituation(phase == Live.Phase.ACTIVE && Live.problem == Live.Problem.NONE);
@@ -387,7 +395,7 @@ public class SosActivity extends BaseActivity {
     private String alertText() {
         if (Live.alertText != null) return Live.alertText;
         return AlertMessages.sos("", store.name(), null, Live.fix, System.currentTimeMillis(),
-                store.medicalForAlert(), store.sosCondition(), store.sosMessage());
+                store.medicalForAlert(null), store.sosCondition(), store.sosMessage());
     }
 
     /** Opens the SMS app with everything filled in, so the user only has to press send. */

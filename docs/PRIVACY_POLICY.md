@@ -24,7 +24,7 @@ The app sends SMS from your number to the contacts you chose when you:
 These texts can contain your name, your location with its time and accuracy, the note you wrote for a timer,
 and the start, destination and arrival time of a journey. If you do not confirm that you arrived, your contacts can keep
 following your location for up to 3 hours, or until you answer.
-Medical details are added to an SOS only if you turn that on. SMS is not encrypted. Your mobile operator handles it, and
+Medical details are added to an SOS only if you turn that on, and only for the contacts you chose. SMS is not encrypted. Your mobile operator handles it, and
 copies remain on your phone and on your contacts' phones.
 
 ## What is stored online
@@ -51,7 +51,11 @@ timer or share this continues while the app is not on screen, and a notification
 
 Only if you turn on Voice SOS. The app then listens for your phrase while it is open, or while a check-in timer or journey runs
 with a visible notification. Android's speech recognition on your phone turns the sound into words. The app never uses online
-recognition, and it does not record, keep or send the sound or the words. Your phrase is stored only on this phone.
+recognition, and Voice SOS does not record, keep or send the sound or the words. Your phrase is stored only on this phone.
+
+The app also records sound if you press Record, until you press Stop or for one hour, with a visible notification. Recordings are
+encrypted, stay on your phone and are never uploaded. They stay after you sign out, but only show for the account that made them.
+**Erase app data** deletes them all. A copy that you save elsewhere is not encrypted. The app never records video.
 
 ## Accessibility service
 
@@ -60,7 +64,7 @@ Up. It does not store or share key presses, and it cannot read your screen.
 
 ## Other companies
 
-Google Firebase stores account data and hosts the live map page. OpenStreetMap supplies its map pictures. Google Play services provides location. Your maps, phone and messaging apps open
+Google Firebase stores account data and hosts the live map page. OpenStreetMap supplies its map pictures. If you open the list in Nearby help, overpass-api.de, a public OpenStreetMap service, gets your area rounded to about 1 km, the kind of place and your IP address, but not your name or exact position. Google Play services provides location. Your maps, phone and messaging apps open
 when you choose them and follow their own policies. The app has no ads, no analytics and no data sales.
 
 ## Deleting your data

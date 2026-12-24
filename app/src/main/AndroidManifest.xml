@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Voice SOS, only after the user turns it on -->
+    <!-- Voice SOS and sound recordings, only after the user turns them on -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Android 8.0 only: SmsManager wrongly requires it on that release. -->
@@ -121,6 +121,12 @@
             android:exported="false"
             android:showWhenLocked="true" />
         <activity
+            android:name=".tools.EvidenceActivity"
+            android:exported="false" />
+        <activity
+            android:name=".tools.PlacesActivity"
+            android:exported="false" />
+        <activity
             android:name=".tools.VoiceActivity"
             android:exported="false" />
         <activity
@@ -150,6 +156,12 @@
             android:name=".sos.GuardService"
             android:exported="false"
             android:foregroundServiceType="location|microphone|shortService" />
+
+        <!-- Runs only while the user records sound, with a notification -->
+        <service
+            android:name=".tools.RecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- Uploads account changes that could not be saved while offline -->
         <service
@@ -192,6 +204,17 @@
                 android:value="true" />
         </service>
 
+        <receiver
+            android:name=".sos.SosWidget"
+            android:exported="false"
+            android:label="@string/shortcut_sos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sos" />
+        </receiver>
         <receiver
             android:name=".sos.SmsStatusReceiver"
             android:exported="false" />
