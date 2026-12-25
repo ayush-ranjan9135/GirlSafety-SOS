@@ -161,9 +161,10 @@ app/src/main/java/com/example/girlssafety
 └── *.java    Home, contacts, sign-in, settings, onboarding
 app/src/test/ Tests that run on the computer, no phone needed
 firebase/
-├── email/    Email design system and the password reset email
+├── email/    Prepared emails and the preview builder
 ├── hosting/  Live map, password reset and account deletion pages
 └── test/     Tests for database rules, emails and web pages
+email-templates/  Password reset email for the Firebase console, and its preview
 firestore.rules   Who may read and write what
 tools/intro-video/ Script that draws the introduction video
 docs/             Architecture, security, release and research documents

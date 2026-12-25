@@ -8,7 +8,7 @@
 - After setup, Back leaves the app instead of returning to the setup
 - Download version without the accessibility service, because Play Protect blocks such downloads in some countries. Volume keys work there
   on the app's main screens only
-- New password reset email, built from a shared email design. Not live yet: Firebase has to unlock email changes for the project first
+- New password reset email with the app's name, colors and one clear button. Not live yet: Firebase has to unlock email changes for the project first
 - Email, web pages and store pictures use the app's real icon
 - Reset texts no longer promise one hour, because Firebase does not publish how long a link works
 - New README, security and contribution guides; editor and build cache files are no longer in Git

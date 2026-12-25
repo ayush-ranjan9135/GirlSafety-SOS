@@ -43,24 +43,10 @@ never came back online. They cannot be read after their end time either way. Che
 > currently unavailable for this project". Please allow template updates. We want to set the sender name, subject, message and action
 > URL for the password reset email of our Android safety app, Girls Safety. The emails are only sent when a user asks for them.*
 
-Do step 2 first, otherwise the logo and the link in the email are out of date.
-
-Firebase console > Authentication > Templates > Password reset > edit:
-
-| Field | Value |
-|---|---|
-| Sender name | `Girls Safety` |
-| Reply-to | Leave empty. A reply would contain the reset link; the email names a contact address instead |
-| Subject | `Reset your Girls Safety password` |
-| Message | The whole content of `firebase/email/password-reset.html` |
-| Customize action URL | `https://girls-safety-sos.web.app/account/` |
-
-The action URL is shared by all Firebase emails. The page passes other kinds on to Firebase's own page. The design is explained in
-[EMAIL_DESIGN.md](EMAIL_DESIGN.md).
+All console steps, including sender name, action URL, own domain, SMTP and the way back: [PASSWORD_RESET_EMAIL_SETUP.md](PASSWORD_RESET_EMAIL_SETUP.md).
 
 **Sender.** Emails come from `noreply@girls-safety-sos.firebaseapp.com`. Checked in DNS on 24 December 2026: SPF and DKIM records exist, a DMARC
-record does not. For a public release, add your own domain (**Customize domain** on the same screen) and set SPF, DKIM and DMARC
-there, or use your own mail server (**Templates > SMTP settings**). Type the SMTP password only in the console, never in this repo.
+record does not. For a public release, use your own domain or mail server.
 
 The free plan sends at most 150 reset emails a day.
 

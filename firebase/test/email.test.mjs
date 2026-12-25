@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { COLORS, EMAILS, render } from '../email/build.mjs';
+import { COLORS, EMAILS, preview, render } from '../email/build.mjs';
 
 const file = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const RESET = file('../../email-templates/password-reset.html');
 
 function contrast(a, b) {
   const [x, y] = [a, b].map(color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
@@ -16,22 +17,23 @@ function contrast(a, b) {
 
 test('the saved emails are what the builder makes', () => {
   for (const [name, mail] of Object.entries(EMAILS)) assert.equal(file(`../email/${name}.html`), render(mail), name);
+  assert.equal(file('../../email-templates/preview.html'), preview(RESET));
 });
 
 test('the reset link is only ever a link target, never text', () => {
-  const html = file('../email/password-reset.html');
+  const html = RESET;
   assert.equal(html.split('href="%LINK%"').length - 1, 2);
   assert.equal(html.replaceAll('href="%LINK%"', '').includes('%LINK%'), false);
 });
 
 test('only placeholders that Firebase knows are in the reset email', () => {
-  const html = file('../email/password-reset.html');
-  assert.deepEqual([...new Set(html.match(/%[A-Z_]+%/g))].sort(), ['%DISPLAY_NAME%', '%EMAIL%', '%LINK%']);
+  const html = RESET;
+  assert.deepEqual([...new Set(html.match(/%[A-Z_]+%/g))].sort(), ['%EMAIL%', '%LINK%']);
   assert.equal(html.includes('{{'), false);
 });
 
 test('no email promises an expiry time that Firebase does not publish', () => {
-  for (const mail of Object.values(EMAILS)) assert.doesNotMatch(render(mail), /\b(\d+|one|an|two|three)[ -](hour|minute|day)s?\b/i);
+  for (const html of [RESET, ...Object.values(EMAILS).map(render)]) assert.doesNotMatch(html, /\b(\d+|one|an|two|three)[ -](hour|minute|day)s?\b/i);
 });
 
 test('emails use no scripts, forms, trackers or plain HTTP, and Gmail does not cut them off', () => {
@@ -40,6 +42,28 @@ test('emails use no scripts, forms, trackers or plain HTTP, and Gmail does not c
     assert.doesNotMatch(html, /<script|<form|<iframe|http:\/\/|utm_/i, name);
     assert.equal((html.match(/<img/g) || []).length, 1, name);
     assert.ok(Buffer.byteLength(html) < 102_000, name);
+  }
+});
+
+test('the reset email is whole, uses inline styles only and links nowhere else', () => {
+  const stack = [];
+  for (const [, close, tag] of RESET.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-z][a-z0-9]*)\b[^>]*>/g)) {
+    if (['meta', 'br', 'img'].includes(tag)) continue;
+    if (close) assert.equal(stack.pop(), tag); else stack.push(tag);
+  }
+  assert.deepEqual(stack, []);
+  assert.doesNotMatch(RESET, /<script|<style|<link|<svg|<form|<iframe|data:|http:\/\/|@import|@font-face|utm_/i);
+  const targets = [...RESET.matchAll(/href="([^"]*)"/g)].map(m => m[1]).filter(to => !to.startsWith('mailto:'));
+  assert.deepEqual(targets, ['%LINK%', '%LINK%']);
+  assert.ok(Buffer.byteLength(RESET) < 102_000);
+});
+
+test('the reset email is readable, also where the gradient is lightest', () => {
+  for (const [text, back] of [['#FFFFFF', '#17666B'], ['#CFE5E5', '#17666B'], ['#FFFFFF', '#0F5A60'], ['#CFE5E5', '#0F5A60'],
+    ['#FFFFFF', '#152021'], ['#DEE8E8', '#152021'], ['#A8BABB', '#152021'], ['#86D3D2', '#152021'], ['#00373B', '#86D3D2'],
+    ['#A8BABB', '#0B1314'], ['#86D3D2', '#0B1314']]) {
+    assert.ok(RESET.includes(text) && RESET.includes(back));
+    assert.ok(contrast(text, back) >= 4.5, `${text} on ${back}`);
   }
 });
 
