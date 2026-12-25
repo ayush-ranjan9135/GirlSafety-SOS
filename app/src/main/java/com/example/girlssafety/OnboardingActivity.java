@@ -4,12 +4,14 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.ViewFlipper;
 
 import androidx.activity.OnBackPressedCallback;
 
+import com.example.girlssafety.data.AccountSync;
 import com.example.girlssafety.data.SafetyStore;
 import com.example.girlssafety.ui.BaseActivity;
 import com.example.girlssafety.ui.Motion;
@@ -55,8 +57,14 @@ public class OnboardingActivity extends BaseActivity {
         next.setOnClickListener(v -> onNext());
         findViewById(R.id.btn_skip).setOnClickListener(v -> finishOnboarding());
         findViewById(R.id.btn_have_account).setOnClickListener(v -> {
-            startActivity(new Intent(this, LoginActivity.class));
+            // Usually opened from there, so go back to it instead of opening it twice.
+            startActivity(LoginActivity.firstRun(this, LoginActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
         });
+        if (AccountSync.isSignedIn()) findViewById(R.id.btn_have_account).setVisibility(View.GONE);
+        if (savedInstanceState == null) {
+            ((TextInputEditText) findViewById(R.id.name)).setText(new SafetyStore(this).name());
+        }
         show(savedInstanceState == null ? 0 : savedInstanceState.getInt("step"));
     }
 
@@ -131,8 +139,11 @@ public class OnboardingActivity extends BaseActivity {
     private void finishOnboarding() {
         SafetyStore store = new SafetyStore(this);
         store.setOnboarded();
-        startActivity(new Intent(this, MainActivity.class));
-        if (store.contacts().isEmpty()) startActivity(new Intent(this, AddNumbersActivity.class));
+        // The welcome and account screens are left behind, so Back from home leaves the app.
+        Intent home = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivities(store.contacts().isEmpty()
+                ? new Intent[]{home, new Intent(this, AddNumbersActivity.class)} : new Intent[]{home});
         finish();
     }
 }

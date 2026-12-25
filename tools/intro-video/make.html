@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Girls Safety introduction</title>
+<style>@font-face{font-family:Poppins;font-weight:600;src:url(font.ttf)}body{margin:0;background:#222}canvas{display:inline-block;width:180px;margin:2px}</style>
+<script type="module">
+import {draw, W, H} from './scenes.js';
+await document.fonts.load('600 40px Poppins', 'SOS 0123');
+const at = new URLSearchParams(location.search).get('at');
+if (at) {
+  for (const t of at.split(',')) { const e = document.createElement('canvas'); e.width = W; e.height = H; document.body.append(e); draw(e.getContext('2d'), +t); }
+  document.title = 'ready';
+} else {
+  try { await (await import('./encode.js')).make(); } catch (e) { await fetch('/log', {method: 'POST', body: 'ERROR ' + (e.stack || e)}); }
+}
+</script>

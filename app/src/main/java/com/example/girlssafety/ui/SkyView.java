@@ -48,7 +48,9 @@ public class SkyView extends View {
     private final float dp;
     private final int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
     private int lights;
+    private int steady;
     private float elapsed = Float.MAX_VALUE;
+    private float gap = LIGHT_GAP_MS;
     private ValueAnimator lighting;
 
     public SkyView(Context context, AttributeSet attrs) {
@@ -72,16 +74,24 @@ public class SkyView extends View {
         return hour < 5 || hour >= 20 ? 0 : hour < 8 ? 1 : hour < 17 ? 2 : 3;
     }
 
+    /** The color behind the status bar. */
+    int topColor() {
+        return color(SKIES[skyAt(hour)][0]);
+    }
+
     /** One window lights up for each person. New lights come on one after another. */
     public void setLights(int count) {
         if (count == lights) return;
-        boolean first = lights == 0;
+        int added = count - lights;
+        steady = Math.min(lights, count);
         lights = count;
         if (lighting != null) lighting.cancel();
-        if (first && count > 0 && Motion.isOn()) {
-            long total = LIGHT_MS + LIGHT_GAP_MS * Math.min(count, 20);
+        if (added > 0 && Motion.isOn()) {
+            // Many lights share the same second instead of taking longer.
+            long total = LIGHT_MS + LIGHT_GAP_MS * Math.min(added, 20);
+            gap = added > 20 ? LIGHT_GAP_MS * 20f / Math.min(added, Math.max(1, windows.size())) : LIGHT_GAP_MS;
             lighting = ValueAnimator.ofFloat(0, total).setDuration(total);
-            lighting.setStartDelay(250);
+            lighting.setStartDelay(steady == 0 ? 250 : 0);
             lighting.setInterpolator(new LinearInterpolator());
             elapsed = 0;
             lighting.addUpdateListener(a -> {
@@ -183,7 +193,8 @@ public class SkyView extends View {
         int lamp = color(R.color.lamp);
         for (int i = 0; i < windows.size(); i++) {
             float[] at = windows.get(i);
-            float on = i >= lights ? 0 : Math.max(0, Math.min(1, (elapsed - i * LIGHT_GAP_MS) / LIGHT_MS));
+            float on = i >= lights ? 0 : i < steady ? 1
+                    : Math.max(0, Math.min(1, (elapsed - (i - steady) * gap) / LIGHT_MS));
             if (on > 0) {
                 paint.setColor(ColorUtils.setAlphaComponent(lamp, Math.round(26 * on)));
                 canvas.drawCircle(at[0], at[1], 13 * dp, paint);

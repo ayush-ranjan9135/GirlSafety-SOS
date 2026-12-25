@@ -5,4 +5,5 @@
     <string name="volume_card_off">Off. Turn it on in Settings.</string>
     <string name="volume_in_app_text">5 presses on the app\'s main screens start an SOS</string>
     <string name="practice_text">Press Volume Up 5 times and an SOS starts. Try it now. This is only practice, nothing is sent. After setup it works on the app\'s main screens. Outside the app, use the home screen widget or the Quick Settings tile.</string>
+    <string name="intro_1_text">Tap SOS. After a short countdown, your contacts get a text with your location. Pressing Volume Up 5 times does the same on the app\'s main screens. Outside the app, use the widget or Quick Settings tile.</string>
 </resources>

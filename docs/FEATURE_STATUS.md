@@ -33,4 +33,6 @@ to five presses.
 | Home screen widget | **New**, built | SOS button and what is running. At least 3 seconds to cancel. The live map state is not shown |
 | Wearable | Not built | Needs a separate watch app and a real watch to test on |
 | Account deletion on the web | **New**, built, page is live | Required by Google Play |
+| Welcome screen and introduction video | **New**, built | [How it works](INTRO_VIDEO.md). No spoken voice |
+| Sign-in and sign-up design | **New**, built | Email and password only |
 | Account sync, sign-out, reset email | Built | Reset page is live; the new email is finished but **Firebase blocks changing it**, see setup |

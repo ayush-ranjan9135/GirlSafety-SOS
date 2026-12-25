@@ -126,6 +126,8 @@ public class SettingsFragment extends Fragment {
                     store.setLessMotion(on);
                     Motion.setReduced(on);
                 });
+        Rows.add(card, R.drawable.ic_play, R.string.intro_row, R.string.intro_row_text,
+                v -> startActivity(new Intent(host, IntroActivity.class).putExtra(IntroActivity.EXTRA_REPLAY, true)));
         Rows.add(card, R.drawable.ic_settings, R.string.app_permissions, R.string.app_permissions_text,
                 v -> host.openAppSettings());
         Rows.add(card, R.drawable.ic_lock, R.string.privacy_title, R.string.privacy_row, v -> go(PrivacyActivity.class));
@@ -319,7 +321,7 @@ public class SettingsFragment extends Fragment {
         AccountSync.signOut(host);
         store.clearAll();
         AppCompatDelegate.setDefaultNightMode(store.theme());
-        startActivity(new Intent(host, OnboardingActivity.class)
+        startActivity(new Intent(host, SplashActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
         host.finish();
     }

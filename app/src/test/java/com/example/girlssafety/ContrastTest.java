@@ -31,12 +31,16 @@ public class ContrastTest {
             {R.color.on_hero, R.color.sky_dusk_mid}, {R.color.on_hero_soft, R.color.sky_night_top},
             {R.color.on_hero_soft, R.color.sky_dawn_top}, {R.color.on_hero_soft, R.color.sky_day_top},
             {R.color.on_hero_soft, R.color.sky_dusk_top}, {R.color.on_hero_soft, R.color.hero_header},
-            {R.color.city_near, R.color.lamp}, {R.color.on_surface, R.color.surface_variant},
+            {R.color.on_hero_soft, R.color.sky_night_mid}, {R.color.on_hero_soft, R.color.sky_dawn_mid},
+            {R.color.on_hero_soft, R.color.sky_day_mid}, {R.color.on_hero_soft, R.color.sky_dusk_mid},
+            {R.color.error, R.color.background}, {R.color.city_near, R.color.lamp}, {R.color.on_surface, R.color.surface_variant},
     };
     private static final int[][] LARGE = {
             {R.color.on_sos, R.color.sos_red_light}, {R.color.ring_on, R.color.hero_top},
             {R.color.ring_off, R.color.hero_top}, {R.color.sos_red, R.color.surface},
             {R.color.safe, R.color.surface}, {R.color.warning, R.color.surface},
+            {R.color.safe, R.color.background}, {R.color.warning, R.color.background},
+            {R.color.outline, R.color.background},
     };
 
     @Test

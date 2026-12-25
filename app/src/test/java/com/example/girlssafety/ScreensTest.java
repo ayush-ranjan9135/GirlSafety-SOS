@@ -47,6 +47,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowMediaPlayer;
 import org.robolectric.shadows.ShadowSpeechRecognizer;
 import org.robolectric.shadows.ShadowSubscriptionManager;
 
@@ -115,6 +116,17 @@ public class ScreensTest {
                 NearbyActivity.class, GuideActivity.class, VoiceActivity.class, EvidenceActivity.class)) {
             open(set, screen.getSimpleName(), new Intent(app, screen), screen);
         }
+        open(set, "Welcome", new Intent(app, WelcomeActivity.class), WelcomeActivity.class);
+        open(set, "LoginFirstRun", LoginActivity.firstRun(app, LoginActivity.class), LoginActivity.class);
+        open(set, "RegisterFirstRun", LoginActivity.firstRun(app, RegisterActivity.class), RegisterActivity.class);
+        open(set, "RegisterFilled", new Intent(app, RegisterActivity.class), RegisterActivity.class);
+        open(set, "RegisterErrors", new Intent(app, RegisterActivity.class), RegisterActivity.class);
+        open(set, "LoginBusy", new Intent(app, LoginActivity.class), LoginActivity.class);
+        // Without a playable video it is a guide to read.
+        open(set, "IntroGuide", new Intent(app, IntroActivity.class), IntroActivity.class);
+        ShadowMediaPlayer.setMediaInfoProvider(source -> new ShadowMediaPlayer.MediaInfo(IntroScenes.LENGTH_MS, 1));
+        open(set, "Intro", new Intent(app, IntroActivity.class), IntroActivity.class);
+        open(set, "IntroFinished", new Intent(app, IntroActivity.class), IntroActivity.class);
         for (int tab : new int[]{R.id.tab_contacts, R.id.tab_tools, R.id.tab_settings}) {
             open(set, app.getResources().getResourceEntryName(tab),
                     new Intent(app, MainActivity.class).putExtra(MainActivity.EXTRA_TAB, tab), MainActivity.class);
@@ -199,6 +211,23 @@ public class ScreensTest {
             // No screen lock in the test, so one tap shows the list.
             ViewGroup list = controller.get().findViewById(R.id.list);
             tap(list, controller.get().getString(R.string.evidence_show, 1));
+        }
+        if (name.equals("RegisterFilled") || name.equals("RegisterErrors")) {
+            boolean right = name.equals("RegisterFilled");
+            ((TextView) controller.get().findViewById(R.id.email)).setText(right ? "priya@example.com" : "priya");
+            ((TextView) controller.get().findViewById(R.id.password)).setText(right ? "Mango-tree-42-lamp" : "abc");
+            ((TextView) controller.get().findViewById(R.id.confirm_password)).setText(right ? "Mango-tree-42-lamp" : "x");
+            if (!right) controller.get().findViewById(R.id.btn_sign_up).performClick();
+        }
+        if (name.equals("LoginBusy")) {
+            ((TextView) controller.get().findViewById(R.id.email)).setText("priya@example.com");
+            ((TextView) controller.get().findViewById(R.id.password)).setText("password");
+            controller.get().findViewById(R.id.btn_login).performClick();
+        }
+        if (name.equals("IntroFinished")) {
+            for (int i = 0; i < IntroScenes.count(); i++) {
+                controller.get().findViewById(R.id.btn_forward).performClick();
+            }
         }
         if (name.equals("Places")) {
             Places.Place station = new Places.Place();
