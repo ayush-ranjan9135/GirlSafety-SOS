@@ -1,6 +1,7 @@
-// Builds every Girls Safety email from one layout: node firebase/email/build.mjs
-// Only password-reset.html is sent today, by Firebase. The files in prepared/ have no sender yet. See docs/EMAIL_DESIGN.md.
-import { mkdirSync, writeFileSync } from 'node:fs';
+// node firebase/email/build.mjs writes the prepared emails and the preview of the password reset email.
+// The reset email itself is email-templates/password-reset.html, written by hand. Nothing here is sent by the app:
+// the files in prepared/ have no sender, and the reset email has to be entered in Firebase. See docs/EMAIL_DESIGN.md.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const SITE = 'https://girls-safety-sos.web.app';
@@ -92,24 +93,9 @@ Need help? Write to ${link(`mailto:${SUPPORT}`, SUPPORT)}. Please do not forward
 `;
 }
 
-// %...% is filled in by Firebase. {{...}} has to be filled in, HTML-escaped, by whatever sends the prepared emails one day.
+// {{...}} has to be filled in, HTML-escaped, by whatever sends the prepared emails one day.
 const NAMED = 'Hello {{name}}';
 export const EMAILS = {
-  'password-reset': {
-    subject: 'Reset your Girls Safety password',
-    preview: 'Choose a new password with the secure link inside. It works once and expires.',
-    title: 'Reset your password',
-    // No comma: people without a saved name would otherwise read "Hello ,".
-    greeting: 'Hello %DISPLAY_NAME%',
-    body: ['We received a request to reset the password for your Girls Safety account. Use the button below to choose a new one.'],
-    cta: { href: '%LINK%', text: 'Reset Password' },
-    after: [
-      'For your security, this link expires after a limited time and can be used only once. If it no longer works, ask for a new one in the app: Sign in, then Forgot password.',
-      `Button not working? ${link('%LINK%', 'Open the secure reset page')}.`,
-    ],
-    note: { title: 'Didn’t request this?', text: 'You can safely ignore this email. Your password stays the same. Never share this email: anyone with the link can change your password.' },
-    reason: 'This is an automatic security email for the Girls Safety account %EMAIL%.',
-  },
   'prepared/verify-email': {
     subject: 'Confirm your Girls Safety email address',
     preview: 'One tap confirms that this address is yours.',
@@ -176,10 +162,16 @@ export const EMAILS = {
   },
 };
 
+/** The reset email with made-up values, to look at in a browser. */
+export const preview = html => html.replaceAll('%EMAIL%', 'priya@example.com').replaceAll('%LINK%', 'https://example.com/');
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(new URL('prepared/', import.meta.url), { recursive: true });
   for (const [name, mail] of Object.entries(EMAILS)) {
     writeFileSync(new URL(name + '.html', import.meta.url), render(mail));
     console.log(name + '.html');
   }
+  const folder = new URL('../../email-templates/', import.meta.url);
+  writeFileSync(new URL('preview.html', folder), preview(readFileSync(new URL('password-reset.html', folder), 'utf8')));
+  console.log('email-templates/preview.html');
 }
