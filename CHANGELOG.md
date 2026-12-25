@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New welcome screen on the first start, with an 81-second introduction video. It can be skipped, continued later, and opened again in Settings
+- Sign-in and sign-up redesigned: picture, password strength, help while typing, clear progress and errors
+- On the first start you can go on without an account. Setup keeps a name that came with your account
+- After setup, Back leaves the app instead of returning to the setup
 - Download version without the accessibility service, because Play Protect blocks such downloads in some countries. Volume keys work there
   on the app's main screens only
 - New password reset email, built from a shared email design. Not live yet: Firebase has to unlock email changes for the project first

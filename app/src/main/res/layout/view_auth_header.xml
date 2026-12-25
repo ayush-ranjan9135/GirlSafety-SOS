@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared by sign-in and sign-up: the town, the logo and a greeting. AuthForm fills it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/auth_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.example.girlssafety.ui.SkyView
+        android:id="@+id/sky"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Its top padding is the height of the bars, set in AuthForm -->
+    <LinearLayout
+        android:id="@+id/auth_greeting"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/text_side"
+        android:paddingBottom="112dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/auth_logo"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/logo_tile"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_launcher_foreground" />
+
+            <TextView
+                android:id="@+id/auth_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:textAppearance="@style/Text.Headline"
+                android:textColor="@color/on_hero"
+                app:autoSizeMaxTextSize="28sp"
+                app:autoSizeMinTextSize="20sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/auth_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textAppearance="@style/Text.Body"
+            android:textColor="@color/on_hero_soft" />
+    </LinearLayout>
+</FrameLayout>

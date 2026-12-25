@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first screen after installing -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <ScrollView
+        android:id="@+id/welcome_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/welcome_page"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="bottom"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+            <com.example.girlssafety.ui.SkyView
+                android:id="@+id/sky"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <LinearLayout
+                android:id="@+id/welcome_greeting"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/text_side"
+                android:paddingTop="40dp"
+                android:paddingBottom="140dp">
+
+                <ImageView
+                    android:id="@+id/welcome_logo"
+                    android:layout_width="104dp"
+                    android:layout_height="104dp"
+                    android:background="@drawable/logo_tile_large"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_launcher_foreground" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:accessibilityHeading="true"
+                    android:gravity="center"
+                    android:text="@string/welcome_title"
+                    android:textAppearance="@style/Text.Headline"
+                    android:textColor="@color/on_hero" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:text="@string/welcome_text"
+                    android:textAppearance="@style/Text.Body"
+                    android:textColor="@color/on_hero_soft" />
+            </LinearLayout>
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/welcome_choices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-40dp"
+                android:background="@drawable/sheet_page"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/text_side"
+                android:paddingTop="24dp"
+                android:paddingBottom="12dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_watch"
+                    style="@style/Button.Large"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/intro_watch"
+                    app:icon="@drawable/ic_play"
+                    app:iconGravity="textStart" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="@string/intro_length"
+                    android:textAppearance="@style/Text.Support" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_later"
+                    style="@style/Button.Large.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/intro_later" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_danger"
+                    style="@style/Button.Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/intro_danger"
+                    app:icon="@drawable/ic_phone"
+                    app:iconGravity="textStart" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

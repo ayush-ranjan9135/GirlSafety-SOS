@@ -480,6 +480,24 @@ public final class SafetyStore {
         prefs.edit().putBoolean("onboarded", true).apply();
     }
 
+    /** Whether this phone has seen or skipped the introduction. Belongs to the phone, so it survives signing out. */
+    public boolean introDone() {
+        return prefs.getBoolean("intro_done", false);
+    }
+
+    public void setIntroDone() {
+        prefs.edit().putBoolean("intro_done", true).remove("intro_scene").apply();
+    }
+
+    /** The part an unfinished introduction goes on from. */
+    public int introScene() {
+        return prefs.getInt("intro_scene", 0);
+    }
+
+    public void setIntroScene(int scene) {
+        prefs.edit().putInt("intro_scene", scene).apply();
+    }
+
     public boolean flag(String key) {
         return prefs.getBoolean("flag_" + key, false);
     }

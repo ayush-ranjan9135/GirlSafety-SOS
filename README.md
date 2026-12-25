@@ -64,6 +64,7 @@ the alerts.
 | **Sound recording** | Started only by you, encrypted, kept on the phone | Built |
 | **More tools** | Siren, flashlight, helplines, safety guide, low battery text | Built |
 | **Account** | Optional. Brings contacts, settings and SOS history back on a new phone. Password reset by email, deletion in the app or [on the web](https://girls-safety-sos.web.app/delete-account/) | Built |
+| **First start** | An 81-second introduction video with captions in three languages. Skip it, continue it later or open it again in Settings. Needs no internet | Built |
 | **SOS history** | The last 20 alerts, without places on purpose | Built |
 | **Trusted Circle** | Alerts between people who both use the app | Planned |
 
@@ -78,11 +79,12 @@ the alerts.
 
 ## How to use it
 
-1. **Set it up while you are safe.** Add at least two contacts and allow SMS and location. Everything else is optional.
-2. **Open SOS check.** It shows what is missing and can send a test text.
-3. **Practise.** Setup has a practice step for the volume keys that never sends anything.
-4. **In danger**, tap SOS or press Volume Up five times. You have a few seconds to cancel.
-5. **When you are safe**, tap *I'm safe*. Your contacts get a second text.
+1. **Watch the introduction or skip it**, then sign in, register, or go on without an account.
+2. **Set it up while you are safe.** Add at least two contacts and allow SMS and location. Everything else is optional.
+3. **Open SOS check.** It shows what is missing and can send a test text.
+4. **Practise.** Setup has a practice step for the volume keys that never sends anything.
+5. **In danger**, tap SOS or press Volume Up five times. You have a few seconds to cancel.
+6. **When you are safe**, tap *I'm safe*. Your contacts get a second text.
 
 For a trip, start a journey or a check-in timer and choose who should know. To use the live map or keep your data for a new phone,
 register in Settings.
@@ -146,7 +148,7 @@ flowchart LR
     Y --- U
 ```
 
-More: [architecture](docs/TECHNICAL_ARCHITECTURE.md) · [database](docs/DATABASE_SCHEMA.md) · [web calls](docs/API_DOCUMENTATION.md) · [design system](docs/DESIGN.md)
+More: [architecture](docs/TECHNICAL_ARCHITECTURE.md) · [database](docs/DATABASE_SCHEMA.md) · [web calls](docs/API_DOCUMENTATION.md) · [design system](docs/DESIGN.md) · [introduction video](docs/INTRO_VIDEO.md)
 
 ## Project structure
 
@@ -163,6 +165,7 @@ firebase/
 ├── hosting/  Live map, password reset and account deletion pages
 └── test/     Tests for database rules, emails and web pages
 firestore.rules   Who may read and write what
+tools/intro-video/ Script that draws the introduction video
 docs/             Architecture, security, release and research documents
 ```
 

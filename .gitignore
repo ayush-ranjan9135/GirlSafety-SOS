@@ -25,3 +25,4 @@ keystore.properties
 # Firebase emulators
 *-debug.log
 .firebase/
+intro-preview.png

@@ -76,6 +76,29 @@ Installed and started on the emulator without a crash. An SOS was not sent with 
 
 **Not done:** installing it from a browser or chat app on a phone with Play Protect.
 
+## First start, introduction video, sign-in and sign-up, 25 December 2026
+
+| Check | Result |
+|---|---|
+| App tests, normal and download version | 186 each: 182 passed, 4 skipped. 30 are new (`AuthTest`, `IntroTest`) |
+| Lint, normal version | 0 errors, 152 warnings (142 before) |
+| Builds | Debug, download and shrunk release succeed |
+| All screens | English, Hindi in dark, Hinglish, small phone with large text, store size: every control at least 48dp and named for screen readers |
+| Video file | Opened, searched and played in Chrome: 81.5 s, picture and sound, no lost pictures |
+
+Tried on an Android 17 emulator (720 x 1280, debug build):
+
+- Video from start to end, captions in step, final screen; pause, next, previous, turning the screen.
+- Sound only after pressing the button. Leaving the app stops the video and gives the speaker back.
+- App closed in the middle: "Continue introduction". Skipped or finished: next start goes to sign-in.
+- Sign-in with a made-up address against the live project: "Signing in…", then "Email or password is wrong".
+- Sign-up fields, on without an account, setup, Home. Introduction from Settings in dark mode.
+
+Found and fixed on the way: Next on the keyboard stopped at the eye symbol; the active field could be hidden by the keyboard; Back from Home led into setup.
+
+**Not done:** creating a real account or signing in to one with the new screens (that would write to the live project; both answers are covered by tests), a real phone, TalkBack
+used by a person, the download and release builds on a device. The last change, captions beside the video on a phone held sideways, was checked by test only.
+
 ## Still to test on real phones
 
 After the Firebase deployment. Use friends who know that it is a test.

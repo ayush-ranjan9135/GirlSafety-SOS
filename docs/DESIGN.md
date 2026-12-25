@@ -26,7 +26,10 @@ trusted contact. The picture carries real information and is drawn in code (`Sky
 
 | Part | Use |
 |---|---|
-| `SkyView` | Home, SOS check, running timer or share, first setup step |
+| `SkyView` | Home, SOS check, running timer or share, first setup step, welcome, sign-in and sign-up |
+| `AuthForm` + `view_auth_header` | Sign-in and sign-up: picture, checked fields, button with progress. A window lights up for each correct field |
+| `StrengthView` | Four bars for a new password. Amber, teal, green, never red. The words below the field say the same |
+| `IntroActivity` | The introduction video with captions, see [intro video](INTRO_VIDEO.md) |
 | `RingView` | Readiness, countdown, time left, how many people were reached |
 | `PressDotsView` | The five-press pattern on Home and in setup |
 | `LocationView` | Unknown, searching, found, blocked |
@@ -40,9 +43,12 @@ trusted contact. The picture carries real information and is drawn in code (`Sky
 | Tab change | 220 ms |
 | Page change | 260 ms |
 | Cards entering | 280 ms, 40 ms apart |
+| Windows lighting up | 260 ms each, 110 ms apart, never longer than 2.5 s |
+| Caption change in the introduction | 220 ms |
 | Breathing of the SOS button | 4.4 s loop, only while visible |
 
-"Less motion" in Settings and "Remove animations" on the phone stop the breathing, entrances and other custom effects.
+"Less motion" in Settings and "Remove animations" on the phone stop the breathing, entrances and other custom effects. The introduction
+video then waits until you press play.
 
 ## Decided against
 
